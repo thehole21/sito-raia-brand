@@ -25,3 +25,4 @@
 
 
 .print-modes button{flex:1;padding:4px 2px}.print-modes button small{color:inherit;line-height:1.15}.edit-layer button{padding:3px 8px;font-size:12px}@media(max-width:550px) and (min-height:430px){.product-dialog:has(.edit-layer) .product-proof{height:clamp(48px,calc(100dvh - 435px),175px)}}
+@media(max-width:550px){.product-dialog:has(.edit-layer) .product-fields{gap:4px}.product-dialog .print-modes button{font-size:12px;line-height:1.15}.product-dialog:has(.edit-layer) .product-head h2{margin-bottom:5px}}
