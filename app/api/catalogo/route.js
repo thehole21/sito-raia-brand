@@ -6,9 +6,9 @@ export async function GET() {
   try {
     const catalog = await makitoCatalog();
     const products = Array.isArray(catalog) ? catalog : catalog.products;
-    if (!Array.isArray(products)) throw new Error('catalog-format');
+    if (!Array.isArray(products)) return Response.json({ format: Object.keys(catalog), sample: JSON.stringify(catalog).slice(0, 6000) });
     return Response.json({ count: products.length, sample: products.slice(0, 1) }, { headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
-  } catch {
-    return Response.json({ error: 'Collegamento Makito temporaneamente non disponibile.' }, { status: 503 });
+  } catch (error) {
+    return Response.json({ error: 'Collegamento Makito temporaneamente non disponibile.', code: ['test-credentials-required','makito-auth','makito-token','makito-catalog'].includes(error.message) ? error.message : 'upstream-response' }, { status: 503 });
   }
 }
