@@ -12,6 +12,12 @@ const makeInitial = (selectedService) => ({
 
 export default function QuoteForm({ defaultService = '' }) {
   const [values, setValues] = useState(() => makeInitial(defaultService));
+  useEffect(()=>{
+    if(new URLSearchParams(location.search).get('catalogo')==='1'){
+      const details=sessionStorage.getItem('raia-catalog-brief');
+      if(details)setValues(v=>({...v,details:details.slice(0,8000)}));
+    }
+  },[]);
   const [summary, setSummary] = useState(false);
   const [attachment, setAttachment] = useState(null);
   const uploadedFile = useRef(null);
