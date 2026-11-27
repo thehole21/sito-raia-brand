@@ -1,40 +1,80 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
-import {Search,ShoppingBag,Shirt,Notebook,Pen,GlassWater,Briefcase,Plus,Minus,X,ArrowUpRight,Check,SlidersHorizontal} from 'lucide-react';
-const ITEMS=[
- {id:'DEMO-01',name:'Borraccia Essential',category:'Drinkware',text:'Acciaio, 500 ml. Un gesto quotidiano che racconta il tuo brand.',price:4.8,icon:GlassWater},
- {id:'DEMO-02',name:'Shopper Everyday',category:'Borse',text:'Cotone naturale, ampia superficie per la tua identità.',price:1.9,icon:ShoppingBag},
- {id:'DEMO-03',name:'T-shirt Studio',category:'Abbigliamento',text:'Un capo essenziale per team, eventi e nuove aperture.',price:5.6,icon:Shirt},
- {id:'DEMO-04',name:'Notebook Ideas',category:'Ufficio',text:'Formato A5, pagine a righe e copertina personalizzabile.',price:3.2,icon:Notebook},
- {id:'DEMO-05',name:'Penna Line',category:'Ufficio',text:'Scrittura fluida e finitura opaca per il tuo logo.',price:.65,icon:Pen},
- {id:'DEMO-06',name:'Business Kit',category:'Borse',text:'Una borsa versatile per meeting, welcome kit e trasferte.',price:8.9,icon:Briefcase},
-];
-const COLORS=[{name:'Panna',hex:'#ded5c3'},{name:'Bordeaux',hex:'#8a3840'},{name:'Grafite',hex:'#383b3a'}];
-const money=value=>new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'}).format(value);
+import {ShoppingBag, X} from 'lucide-react';
+
 export default function CatalogDemo(){
- const [search,setSearch]=useState(''),[category,setCategory]=useState('Tutti'),[cart,setCart]=useState([]),[selected,setSelected]=useState(null),[color,setColor]=useState('Panna'),[size,setSize]=useState('M'),[qty,setQty]=useState(50),[marking,setMarking]=useState('Logo a un colore'),[step,setStep]=useState('cart'),[reference,setReference]=useState(''),[notice,setNotice]=useState('');
- const dialog=useRef(null),trigger=useRef(null);
- const products=ITEMS.filter(p=>(category==='Tutti'||p.category===category)&&[p.name,p.category,p.text].join(' ').toLowerCase().includes(search.toLowerCase()));
- const total=cart.reduce((sum,row)=>sum+row.price*row.qty,0),count=cart.reduce((sum,row)=>sum+row.qty,0);
- useEffect(()=>{const d=dialog.current;function close(){setSelected(null);trigger.current?.focus();}d.addEventListener('close',close);return()=>d.removeEventListener('close',close);},[]);
- function open(product,event){trigger.current=event.currentTarget;setSelected(product);setColor('Panna');setSize('M');setQty(50);setMarking('Logo a un colore');setStep('product');dialog.current.showModal();}
- function openCart(event){trigger.current=event.currentTarget;setSelected(null);setStep('cart');dialog.current.showModal();}
- function add(){const variant=selected.category==='Abbigliamento'?size:'';const key=[selected.id,color,variant,marking].join('|');setCart(rows=>{const old=rows.find(row=>row.key===key);return old?rows.map(row=>row.key===key?{...row,qty:Math.min(5000,row.qty+qty)}:row):[...rows,{key,id:selected.id,name:selected.name,price:selected.price,qty,color,size:variant,marking}];});setNotice(selected.name+' aggiunto al carrello');dialog.current.close();}
- function complete(event){event.preventDefault();setReference('DEMO-'+crypto.randomUUID().slice(0,8).toUpperCase());setStep('done');}
- return <div className="catalog-demo shell">
-  <div className="catalog-demo__ribbon"><span><i/> DEMO · NESSUN ORDINE REALE</span><span>Makito API non collegata</span></div>
-  <header className="catalog-demo__opening"><div><span className="catalog-demo__eyebrow">RAIA / OGGETTI CHE PARLANO DI TE</span><h1>Il tuo brand.<br/><em>Ogni giorno.</em></h1><p>Scegli, personalizza, componi il tuo ordine aziendale.</p></div><button className="service-action" onClick={openCart}><ShoppingBag size={17}/> Carrello <span className="catalog-demo__count">{count}</span></button></header>
-  <div className="catalog-demo__note">Anteprima del catalogo: prodotti, varianti e prezzi sono esempi dimostrativi, non dati o offerte Makito. Nessun pagamento o invio al fornitore.</div>
-  <div className="catalog-demo__tools"><label className="catalog-demo__search"><Search size={18}/><span className="sr-only">Cerca nel catalogo</span><input type="search" placeholder="Cerca un prodotto, un’idea…" value={search} onChange={e=>setSearch(e.target.value)}/></label><span><SlidersHorizontal size={15}/> {products.length} prodotti</span></div>
-  <nav className="catalog-demo__filters" aria-label="Categorie del catalogo">{['Tutti','Drinkware','Borse','Abbigliamento','Ufficio'].map(c=><button type="button" aria-pressed={category===c} key={c} onClick={()=>setCategory(c)}>{c}</button>)}</nav>
-  <div className="catalog-demo__grid">{products.map((p,i)=>{const Icon=p.icon;return <article className="catalog-demo__card" key={p.id}><button className={'catalog-demo__visual tone-'+i%3} onClick={e=>open(p,e)} aria-label={'Personalizza '+p.name}><span>{p.category}</span><Icon size={112} strokeWidth={.7} aria-hidden="true"/><small>ILLUSTRAZIONE DEMO</small></button><div className="catalog-demo__card-body"><span>{p.id}</span><h2>{p.name}</h2><p>{p.text}</p><div><span>da <strong>{money(p.price)}</strong><small>/ pezzo · prezzo demo</small></span><button onClick={e=>open(p,e)} aria-label={'Configura '+p.name}><ArrowUpRight size={20}/></button></div></div></article>;})}</div>
-  {!products.length&&<div className="catalog-demo__empty"><Search size={28}/><h2>Nessun prodotto trovato</h2><p>Prova un’altra ricerca o cambia categoria.</p><button onClick={()=>{setSearch('');setCategory('Tutti');}}>Mostra tutti</button></div>}
-  <p className="catalog-demo__footnote">Importi IVA esclusa. Personalizzazione, trasporto e disponibilità sono simulati e non inclusi nei prezzi di esempio.</p><p role="status" className="catalog-demo__status">{notice}</p>
-  <dialog ref={dialog} className="catalog-dialog" aria-labelledby="catalog-dialog-title"><button className="catalog-dialog__close" onClick={()=>dialog.current.close()} aria-label="Chiudi finestra"><X size={22}/></button>
-   {step==='product'&&selected&&<><span className="catalog-demo__eyebrow">CONFIGURA IL TUO PRODOTTO · DEMO</span><h2 id="catalog-dialog-title">{selected.name}</h2><p>{selected.text}</p><fieldset><legend>Colore: {color}</legend><div className="catalog-demo__swatches">{COLORS.map(c=><button key={c.name} type="button" aria-label={c.name} aria-pressed={color===c.name} style={{'--swatch':c.hex}} onClick={()=>setColor(c.name)}>{color===c.name&&<Check size={16}/>}</button>)}</div></fieldset>{selected.category==='Abbigliamento'&&<label>Taglia<select value={size} onChange={e=>setSize(e.target.value)}>{['S','M','L','XL','XXL'].map(s=><option key={s}>{s}</option>)}</select></label>}<label>Personalizzazione<select value={marking} onChange={e=>setMarking(e.target.value)}><option>Logo a un colore</option><option>Logo a colori</option><option>Senza personalizzazione</option></select></label><label>Quantità (minimo demo: 25)<input type="number" min="25" max="5000" step="25" value={qty} onChange={e=>setQty(e.target.value===''?'':Number(e.target.value))}/></label><div className="catalog-demo__subtotal"><span>Totale prodotti · demo</span><strong>{money(selected.price*(Number(qty)||0))}</strong></div><small>Prezzo indicativo, esclusi personalizzazione, IVA e trasporto.</small><button className="service-action" disabled={!Number.isInteger(qty)||qty<25||qty>5000||qty%25!==0} onClick={add}>Aggiungi al carrello <Plus size={17}/></button></>}
-   {step==='cart'&&<><span className="catalog-demo__eyebrow">IL TUO PROGETTO PRENDE FORMA</span><h2 id="catalog-dialog-title">Il tuo carrello<span>.</span></h2>{!cart.length?<div className="catalog-demo__empty"><ShoppingBag size={34}/><p>Il carrello è ancora vuoto.</p><button className="service-action" onClick={()=>dialog.current.close()}>Esplora il catalogo <ArrowUpRight size={17}/></button></div>:<><div className="catalog-demo__rows">{cart.map(row=><div key={row.key}><div><strong>{row.name}</strong><small>{row.color}{row.size?' · '+row.size:''} · {row.marking}</small><button className="catalog-demo__remove" onClick={()=>setCart(rows=>rows.filter(r=>r.key!==row.key))}>Rimuovi</button></div><div className="catalog-demo__quantity"><button aria-label={'Riduci quantità '+row.name} disabled={row.qty<=25} onClick={()=>setCart(rows=>rows.map(r=>r.key===row.key?{...r,qty:r.qty-25}:r))}><Minus size={14}/></button><span>{row.qty}</span><button aria-label={'Aumenta quantità '+row.name} disabled={row.qty>=5000} onClick={()=>setCart(rows=>rows.map(r=>r.key===row.key?{...r,qty:r.qty+25}:r))}><Plus size={14}/></button></div><strong>{money(row.qty*row.price)}</strong></div>)}</div><div className="catalog-demo__subtotal"><span>Totale prodotti · IVA esclusa</span><strong>{money(total)}</strong></div><p>Personalizzazione e spedizione da definire. Tutti gli importi sono dimostrativi.</p><button className="service-action" onClick={()=>setStep('checkout')}>Prosegui con la demo <ArrowUpRight size={17}/></button></>}</>}
-   {step==='checkout'&&<><span className="catalog-demo__eyebrow">ULTIMO PASSAGGIO · SIMULAZIONE</span><h2 id="catalog-dialog-title">A chi è destinato?</h2><p>Usa dati fittizi: non verranno inviati né salvati. Nessun pagamento richiesto.</p><form onSubmit={complete}><label>Nome e cognome<input name="name" autoComplete="off" required maxLength={100}/></label><label>Email<input name="email" type="email" autoComplete="off" required maxLength={254}/></label><label>Azienda<input name="company" autoComplete="off" required maxLength={150}/></label><label>Indicazioni per il logo<textarea name="notes" maxLength={1000} rows={3} placeholder="Per esempio: logo bordeaux sul fronte"/></label><div className="catalog-demo__subtotal"><span>{count} pezzi · totale demo</span><strong>{money(total)}</strong></div><button className="service-action" type="submit">Simula l’ordine <Check size={17}/></button><button type="button" className="catalog-demo__back" onClick={()=>setStep('cart')}>Torna al carrello</button></form></>}
-   {step==='done'&&<div className="catalog-demo__success"><Check size={40}/><span className="catalog-demo__eyebrow">SIMULAZIONE COMPLETATA</span><h2 id="catalog-dialog-title">La tua idea è pronta<span>.</span></h2><p>Ordine demo <strong>{reference}</strong></p><p>Nessun ordine è stato inviato a RAIA o Makito. Nessun addebito e nessun dato personale registrato.</p><button className="service-action" onClick={()=>{setCart([]);setNotice('Ordine dimostrativo completato');dialog.current.close();}}>Torna al catalogo <ArrowUpRight size={17}/></button></div>}
-  </dialog>
- </div>;
+  const [query,search]=useState(''), [group,filter]=useState(''), [page,paginate]=useState(1);
+  const [data,show]=useState(null), [loading,busy]=useState(true), [error,fail]=useState(''), [retry,refresh]=useState(0);
+  const [selected,select]=useState(null), [variant,choose]=useState(''), [qty,quantity]=useState(1);
+  const [cart,update]=useState([]), [sending,send]=useState(false), [message,notify]=useState('');
+  const [receipt,confirm]=useState(''), dialog=useRef(null), reference=useRef('');
+  const count=cart.reduce((sum,row)=>sum+row.quantity,0);
+  useEffect(()=>{
+    const controller=new AbortController();
+    busy(true);fail('');
+    const timer=setTimeout(async()=>{
+      try {
+        const params=new URLSearchParams({q:query,category:group,page:String(page)});
+        const res=await fetch('/api/catalogo?'+params,{signal:controller.signal});
+        if(!res.ok) throw Error();
+        const result=await res.json();
+        if(!controller.signal.aborted) show(result);
+      } catch {if(!controller.signal.aborted) fail('Al momento il catalogo Makito è indisponibile.');}
+      finally {if(!controller.signal.aborted) busy(false);}
+    },250);
+    return ()=>{clearTimeout(timer);controller.abort();};
+  },[query,group,page,retry]);
+  function open(p){
+    select(p);choose(p?.variants[0]?.code || '');quantity(1);notify('');confirm('');
+    dialog.current.showModal();
+  }
+  function add(){
+    const v=selected.variants.find(item=>item.code===variant);
+    const old=cart.find(row=>row.variant===variant);
+    if(!v || !Number.isInteger(qty) || qty<1 || (old?.quantity || 0)+qty>99999) {
+      notify('Verifica la quantità richiesta.');return;
+    }
+    reference.current='';
+    update(old?cart.map(row=>row===old?{...row,quantity:row.quantity+qty}:row):
+      [...cart,{variant,quantity:qty,name:selected.name,label:v.label}]);
+    select(null);notify('');
+  }
+  async function submit(){
+    send(true);notify('');
+    reference.current ||= 'RAIA-'+crypto.randomUUID().replaceAll('-','').slice(0,12).toUpperCase();
+    try {
+      const res=await fetch('/api/catalogo/ordine',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({reference:reference.current,items:cart.map(({variant,quantity})=>({variant,quantity}))})});
+      const result=await res.json();
+      if(!res.ok) throw Error(result.error);
+      confirm(result.reference);update([]);reference.current='';
+    } catch(e){notify((e.message || 'Conferma non disponibile')+' · '+reference.current);}
+    finally {send(false);}
+  }
+  const image=selected?.variants.find(v=>v.code===variant)?.image || selected?.image;
+  return <section className="catalog-demo shell">
+    <div className="catalog-demo__ribbon"><span><i/> Ambiente di test Makito</span><span>Ordini senza addebito</span></div>
+    <header className="catalog-demo__opening"><div><span className="catalog-demo__eyebrow">CATALOGO AZIENDALE</span><h1>Il tuo brand.<br/><em>Ogni giorno.</em></h1></div>
+      <button className="service-action" onClick={()=>open(null)}><ShoppingBag size={17}/> Carrello · {count}</button></header>
+    <div className="catalog-demo__tools"><label className="catalog-demo__search"><input aria-label="Cerca nel catalogo" type="search" placeholder="Cerca prodotto o codice" value={query} onChange={e=>{search(e.target.value);paginate(1);}}/></label>
+      <select aria-label="Categoria" value={group} onChange={e=>{filter(e.target.value);paginate(1);}}><option value="">Tutte le categorie</option>{data?.categories.map(c=><option key={c}>{c}</option>)}</select></div>
+    <p role="status">{loading?'Caricamento catalogo…':error || data?.total+' prodotti'}</p>
+    {error && <button onClick={()=>refresh(retry+1)}>Riprova</button>}
+    {!loading && !error && <><div className="catalog-demo__grid">{data?.items.map(p=><article key={p.id} className="catalog-demo__card">
+      <button className="makito-photo" aria-label={'Apri '+p.name} onClick={()=>open(p)}>{p.image && <img loading="lazy" decoding="async" src={p.image} alt={p.type+' '+p.name}/>}</button>
+      <div className="catalog-demo__card-body"><span>{p.category} · {p.ref}</span><h2>{p.name}</h2><p>{p.type}</p><button className="service-action" onClick={()=>open(p)}>Scegli variante</button></div>
+    </article>)}</div>{data?.total===0?<p>Prova un altro nome o codice prodotto.</p>:<nav className="makito-pages" aria-label="Pagine del catalogo"><button disabled={page<=1} onClick={()=>paginate(page-1)}>Precedente</button><span>{page} / {data?.pages}</span><button disabled={page>=data?.pages} onClick={()=>paginate(page+1)}>Successiva</button></nav>}</>}
+    <dialog ref={dialog} className="catalog-dialog" aria-labelledby="product-heading" onCancel={e=>{if(sending)e.preventDefault();}}>
+      <button className="catalog-dialog__close" aria-label="Chiudi" disabled={sending} onClick={()=>dialog.current.close()}><X/></button>
+      {selected?<><span className="catalog-demo__eyebrow">{selected.type} · {selected.ref}</span><h2 id="product-heading">{selected.name}</h2>
+      {image && <img className="makito-detail" src={image} alt={selected.name}/>}<p>{selected.description}</p>
+      <label>Variante<select value={variant} onChange={e=>choose(e.target.value)}>{selected.variants.map(v=><option key={v.code} value={v.code}>{v.label} · {v.ref}</option>)}</select></label>
+      <label>Quantità<input type="number" min="1" max="99999" value={qty} onChange={e=>quantity(e.target.value===''?'':Number(e.target.value))}/></label>
+      <button className="service-action" disabled={!variant || !Number.isInteger(qty) || qty<1 || qty>99999} onClick={add}>Aggiungi al carrello</button></>:
+      receipt?<><h2 id="product-heading">Ordine di test confermato.</h2><p>Riferimento cliente Makito <strong>{receipt}</strong></p></>:
+      <><h2 id="product-heading">Il tuo carrello.</h2>{!cart.length?<p>Il carrello è vuoto.</p>:<><div className="catalog-demo__rows">{cart.map(row=><div key={row.variant}><div><strong>{row.name}</strong><small>{row.label}</small></div><span>{row.quantity} pz</span><button className="catalog-demo__remove" disabled={sending} onClick={()=>{update(cart.filter(r=>r!==row));reference.current='';}}>Rimuovi</button></div>)}</div>
+      <p>{count} pezzi · Articoli neutri. Prezzo da confermare.</p><button className="service-action" disabled={sending} onClick={submit}>{sending?'Invio in corso…':'Invia ordine di test'}</button></>}</>}
+      <p role="status">{message}</p>
+    </dialog>
+  </section>;
 }
