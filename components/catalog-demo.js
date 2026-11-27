@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {ArrowLeft, ShoppingBag, X} from 'lucide-react';
 
 const euros = cents => (cents/100).toLocaleString('it-IT',{style:'currency',currency:'EUR'});
@@ -12,12 +12,11 @@ function unit(tiers,qty,print=0){
   return net == null ? null : gross(net,print);
 }
 function from(product) {
-  const prices=product.variants.flatMap(v=>v.tiers.map(t=>t.cents));
-  return prices.length ? 'Da '+euros(gross(Math.min(...prices)))+' / pz' : 'Prezzo su richiesta';
+  return product.floor!=null ? 'Da '+euros(gross(product.floor))+' / pz' : 'Prezzo su richiesta';
 }
 export default function CatalogDemo(){
   const [query,search]=useState(''), [group,filter]=useState(''), [page,paginate]=useState(1);
-  const [data,show]=useState(null), [loading,busy]=useState(true), [error,fail]=useState(''), [retry,refresh]=useState(0);
+  const [index,show]=useState(null), [loading,busy]=useState(true), [error,fail]=useState(''), [retry,refresh]=useState(0);
   const [selected,select]=useState(null), [variant,choose]=useState(''), [qty,quantity]=useState(1);
   const [editing,setEditing]=useState(false),[layer,setLayer]=useState('text'),[design,setDesign]=useState(initial);
   const proof=useRef(null),drag=useRef(null),categories=useRef(null);
@@ -59,21 +58,39 @@ export default function CatalogDemo(){
   useEffect(()=>{
     const controller=new AbortController();
     busy(true);fail('');
-    const timer=setTimeout(async()=>{
-      try {
-        const params=new URLSearchParams({q:query,category:group,page:String(page)});
-        const res=await fetch('/api/catalogo?'+params,{signal:controller.signal});
-        if(!res.ok) throw Error();
-        const result=await res.json();
-        if(!controller.signal.aborted) show(result);
-      } catch {if(!controller.signal.aborted) fail('Al momento il catalogo Makito è indisponibile.');}
-      finally {if(!controller.signal.aborted) busy(false);}
-    },250);
-    return ()=>{clearTimeout(timer);controller.abort();};
-  },[query,group,page,retry]);
-  function open(p){
+    fetch('/api/catalogo?index=1',{signal:controller.signal}).then(async res=>{
+      if(!res.ok)throw Error();
+      const {rows,groups}=await res.json();
+      const items=rows.map(([id,ref,name,type,group,image,floor])=>({id,ref,name,type,category:groups[group],image,floor,
+        search:[name,type,ref,id,groups[group]].join(' ').toLocaleLowerCase('it')}));
+      if(!controller.signal.aborted)show({groups,items});
+    }).catch(()=>{if(!controller.signal.aborted)fail('Catalogo temporaneamente indisponibile.');})
+      .finally(()=>{if(!controller.signal.aborted)busy(false);});
+    return ()=>controller.abort();
+  },[retry]);
+  const hits=useMemo(()=>{
+    const term=query.trim().toLocaleLowerCase('it');
+    return index?.items.filter(p=>(!group||p.category===group)&&p.search.includes(term))||[];
+  },[index,group,query]);
+  const data={items:hits.slice((page-1)*12,page*12),total:hits.length,pages:Math.ceil(hits.length/12),categories:index?.groups};
+  const details=useRef(new Map()),active=useRef(0);
+  async function open(p){
+    const sequence=++active.current;
+    const cached=details.current.get(p?.id);
+    const summary=p;
+    p=cached || (p?{...p,variants:[]}:null);
     setMode(1);setCaption('');setLogo(null);setLayer('text');setDesign(initial);setEditing(false);select(p);choose(p?.variants[0]?.code || '');quantity(1);notify('');confirm('');
     dialog.current.showModal();
+    if(!summary || cached)return;
+    notify('Caricamento varianti…');
+    try{
+      const res=await fetch('/api/catalogo?id='+encodeURIComponent(summary.id));
+      if(!res.ok)throw Error();
+      const item=await res.json();
+      if(details.current.size>=30)details.current.delete(details.current.keys().next().value);
+      details.current.set(summary.id,item);
+      if(sequence===active.current && dialog.current.open){select(item);choose(item.variants[0]?.code||'');notify('');}
+    }catch{if(sequence===active.current)notify('Varianti indisponibili. Chiudi e riprova.');}
   }
   function add(){
     const v=selected.variants.find(item=>item.code===variant);
