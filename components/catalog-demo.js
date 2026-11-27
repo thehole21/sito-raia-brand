@@ -106,15 +106,24 @@ export default function CatalogDemo(){
       [...cart,{id:crypto.randomUUID(),...artwork,variant,print,quantity:qty,name:selected.name,label:v.label,tiers:v.tiers}]);
     select(null);notify('');
   }
-  async function submit(){
+  const [guest,setGuest]=useState({name:'',email:''});
+  async function submit(event){
+    event.preventDefault();
     send(true);notify('');
     reference.current ||= 'RAIA-'+crypto.randomUUID().replaceAll('-','').slice(0,12).toUpperCase();
     try {
-      const quantities=new Map();
-      for(const row of cart) quantities.set(row.variant,(quantities.get(row.variant)||0)+row.quantity);
-      if([...quantities.values()].some(n=>n>99999))throw Error('Quantità massima per variante: 99.999 pezzi.');
-      const res=await fetch('/api/catalogo/ordine',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({reference:reference.current,items:Array.from(quantities,([variant,quantity])=>({variant,quantity}))})});
+      const items=[];
+      for(const row of cart){
+        let logoData=null;
+        if(row.logo){
+          const blob=await (await fetch(row.logo.url)).blob();
+          logoData=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);});
+        }
+        items.push({variant:row.variant,quantity:row.quantity,print:row.print,caption:row.caption||'',design:row.design,logoData});
+      }
+      const payload=JSON.stringify({reference:reference.current,customer:guest,items});
+      if(new Blob([payload]).size>4000000)throw Error('Riduci il peso complessivo dei loghi prima di inviare.');
+      const res=await fetch('/api/catalogo/ordine',{method:'POST',headers:{'Content-Type':'application/json'},body:payload});
       const result=await res.json();
       if(!res.ok) throw Error(result.error);
       confirm({reference:result.reference,rows:cart});update([]);reference.current='';
@@ -163,7 +172,7 @@ export default function CatalogDemo(){
       </div></div></>:
       receipt?<><h2 id="product-heading">Ordine di test confermato.</h2><p>Riferimento cliente Makito <strong>{receipt.reference}</strong></p>{receipt.rows.map(r=><p key={r.id}>{r.quantity} × {r.label} · {prints[r.print].name}</p>)}</>:
       <><h2 id="product-heading">Il tuo carrello.</h2>{!cart.length?<p>Il carrello è vuoto.</p>:<><div className="catalog-demo__rows">{cart.map(row=><div key={row.id}><div><strong>{row.name}</strong><small>{row.label} · {prints[row.print].name}{row.caption && " · "+row.caption}{row.logo && " · "+row.logo.name}</small></div><span>{row.quantity} pz<br/>{unit(row.tiers,row.quantity,row.print)!=null ? euros(unit(row.tiers,row.quantity,row.print)*row.quantity) : "Su richiesta"}</span><button className="catalog-demo__remove" disabled={sending} onClick={()=>{update(cart.filter(r=>r!==row));reference.current='';}}>Rimuovi</button></div>)}</div>
-      <p>{count} pezzi · {known ? "Totale articoli "+euros(subtotal)+" IVA inclusa" : "Totale da confermare"}</p><button className="service-action" disabled={sending} onClick={submit}>{sending?'Invio in corso…':'Conferma ordine di test'}</button></>}</>}
+      <p>{count} pezzi · {known ? "Totale articoli "+euros(subtotal)+" IVA inclusa" : "Totale da confermare"}</p><form onSubmit={submit}><h3>Ordina come ospite</h3><label>Nome o azienda<input required maxLength={100} autoComplete="name" value={guest.name} onChange={e=>setGuest({...guest,name:e.target.value})}/></label><label>Email per la conferma<input required type="email" autoComplete="email" maxLength={254} value={guest.email} onChange={e=>setGuest({...guest,email:e.target.value})}/></label><div className="makito-custom"><strong>Pagamento</strong><small>Ambiente di prova · nessun addebito</small></div><button type="submit" className="service-action" disabled={sending || !known}>{sending?'Invio in corso…':'Conferma ordine di test'}</button></form></>}</>}
       <p role="status">{message}</p>
     </dialog>
   </section>;
