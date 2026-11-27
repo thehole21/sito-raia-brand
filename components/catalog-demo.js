@@ -3,15 +3,28 @@ import {useEffect,useRef,useState} from 'react';
 import {ShoppingBag, X} from 'lucide-react';
 
 const euros = cents => (cents/100).toLocaleString('it-IT',{style:'currency',currency:'EUR'});
-function unit(tiers,qty) {return tiers?.findLast(t=>t.min<=qty)?.cents;}
+const prints = [
+  {name:'Articolo neutro', percent:0},
+  {name:'Stampa standard', percent:10},
+  {name:'Stampa premium', percent:15},
+  {name:'Stampa gold', percent:20}
+];
+function gross(net,print=0){
+  return Math.round(net*(100+prints[print].percent)*122/10000);
+}
+function unit(tiers,qty,print=0){
+  const net=tiers?.findLast(t=>t.min<=qty)?.cents;
+  return net == null ? null : gross(net,print);
+}
 function from(product) {
   const prices=product.variants.flatMap(v=>v.tiers.map(t=>t.cents));
-  return prices.length ? 'Da '+euros(Math.min(...prices))+' / pz' : 'Prezzo su richiesta';
+  return prices.length ? 'Da '+euros(gross(Math.min(...prices)))+' / pz' : 'Prezzo su richiesta';
 }
 export default function CatalogDemo(){
   const [query,search]=useState(''), [group,filter]=useState(''), [page,paginate]=useState(1);
   const [data,show]=useState(null), [loading,busy]=useState(true), [error,fail]=useState(''), [retry,refresh]=useState(0);
   const [selected,select]=useState(null), [variant,choose]=useState(''), [qty,quantity]=useState(1);
+  const [print,setPrint]=useState(0);
   const [cart,update]=useState([]), [sending,send]=useState(false), [message,notify]=useState('');
   const [receipt,confirm]=useState(''), dialog=useRef(null), reference=useRef('');
   const count=cart.reduce((sum,row)=>sum+row.quantity,0);
@@ -31,43 +44,41 @@ export default function CatalogDemo(){
     return ()=>{clearTimeout(timer);controller.abort();};
   },[query,group,page,retry]);
   function open(p){
-    select(p);choose(p?.variants[0]?.code || '');quantity(1);notify('');confirm('');
+    setPrint(0);select(p);choose(p?.variants[0]?.code || '');quantity(1);notify('');confirm('');
     dialog.current.showModal();
   }
   function add(){
     const v=selected.variants.find(item=>item.code===variant);
-    const old=cart.find(row=>row.variant===variant);
+    const old=cart.find(row=>row.variant===variant && row.print===print);
     if(!v || !Number.isInteger(qty) || qty<1 || (old?.quantity || 0)+qty>99999) {
       notify('Verifica la quantità richiesta.');return;
     }
     reference.current='';
     update(old?cart.map(row=>row===old?{...row,quantity:row.quantity+qty}:row):
-      [...cart,{variant,quantity:qty,name:selected.name,label:v.label,tiers:v.tiers}]);
+      [...cart,{variant,print,quantity:qty,name:selected.name,label:v.label,tiers:v.tiers}]);
     select(null);notify('');
   }
   async function submit(){
     send(true);notify('');
     reference.current ||= 'RAIA-'+crypto.randomUUID().replaceAll('-','').slice(0,12).toUpperCase();
     try {
+      const quantities=new Map();
+      for(const row of cart) quantities.set(row.variant,(quantities.get(row.variant)||0)+row.quantity);
+      if([...quantities.values()].some(n=>n>99999))throw Error('Quantità massima per variante: 99.999 pezzi.');
       const res=await fetch('/api/catalogo/ordine',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({reference:reference.current,items:cart.map(({variant,quantity})=>({variant,quantity}))})});
+        body:JSON.stringify({reference:reference.current,items:Array.from(quantities,([variant,quantity])=>({variant,quantity}))})});
       const result=await res.json();
       if(!res.ok) throw Error(result.error);
-      confirm(result.reference);update([]);reference.current='';
+      confirm({reference:result.reference,rows:cart});update([]);reference.current='';
     } catch(e){notify((e.message || 'Conferma non disponibile')+' · '+reference.current);}
     finally {send(false);}
   }
   const image=selected?.variants.find(v=>v.code===variant)?.image || selected?.image;
-  const price = unit(selected?.variants.find(v=>v.code===variant)?.tiers,qty);
-  const known = cart.every(r=>unit(r.tiers,r.quantity)!=null);
-  const subtotal = cart.reduce((sum,r)=>sum+(unit(r.tiers,r.quantity)||0)*r.quantity,0);
-  function quote(){
-    const details = cart.map(r=>r.quantity+' × '+r.label+' · codice '+r.variant).join('\n')+'\n\nPersonalizzazione RAIA (logo, testo o grafica): ';
-    sessionStorage.setItem('raia-catalog-brief',details);
-    location.assign('/preventivo?servizio=gadget&catalogo=1');
-  }
+  const price = unit(selected?.variants.find(v=>v.code===variant)?.tiers,qty,print);
+  const known = cart.every(r=>unit(r.tiers,r.quantity,r.print)!=null);
+  const subtotal = cart.reduce((sum,r)=>sum+(unit(r.tiers,r.quantity,r.print)||0)*r.quantity,0);
   return <section className="catalog-demo shell">
-    <div className="catalog-demo__ribbon"><span><i/> Ambiente di test Makito</span><span>Ordini senza addebito</span></div>
+    <div className="catalog-demo__ribbon"><span><i/> Ambiente di test Makito</span><span>Prezzi IVA inclusa · Ordini di test</span></div>
     <header className="catalog-demo__opening"><div><span className="catalog-demo__eyebrow">CATALOGO AZIENDALE</span><h1>Il tuo brand.<br/><em>Ogni giorno.</em></h1></div>
       <button className="service-action" onClick={()=>open(null)}><ShoppingBag size={17}/> Carrello · {count}</button></header>
     <div className="catalog-demo__tools"><label className="catalog-demo__search"><input aria-label="Cerca nel catalogo" type="search" placeholder="Cerca prodotto o codice" value={query} onChange={e=>{search(e.target.value);paginate(1);}}/></label>
@@ -84,10 +95,15 @@ export default function CatalogDemo(){
       {image && <img className="makito-detail" src={image} alt={selected.name}/>}<p>{selected.description}</p>
       <label>Variante<select value={variant} onChange={e=>choose(e.target.value)}>{selected.variants.map(v=><option key={v.code} value={v.code}>{v.label} · {v.ref}</option>)}</select></label>
       <label>Quantità<input type="number" min="1" max="99999" value={qty} onChange={e=>quantity(e.target.value===''?'':Number(e.target.value))}/></label>
-      <p className="makito-price">{price!=null ? euros(price)+" / pz · "+euros(price*qty)+" per la quantità scelta" : "Prezzo su richiesta"}</p><small>Articolo neutro · IVA esclusa. Puoi richiedere la personalizzazione RAIA dal carrello.</small><button className="service-action" disabled={!variant || !Number.isInteger(qty) || qty<1 || qty>99999} onClick={add}>Aggiungi al carrello</button></>:
-      receipt?<><h2 id="product-heading">Ordine di test confermato.</h2><p>Riferimento cliente Makito <strong>{receipt}</strong></p></>:
-      <><h2 id="product-heading">Il tuo carrello.</h2>{!cart.length?<p>Il carrello è vuoto.</p>:<><div className="catalog-demo__rows">{cart.map(row=><div key={row.variant}><div><strong>{row.name}</strong><small>{row.label}</small></div><span>{row.quantity} pz<br/>{unit(row.tiers,row.quantity)!=null ? euros(unit(row.tiers,row.quantity)*row.quantity) : "Su richiesta"}</span><button className="catalog-demo__remove" disabled={sending} onClick={()=>{update(cart.filter(r=>r!==row));reference.current='';}}>Rimuovi</button></div>)}</div>
-      <p>{count} pezzi · {known ? "Totale articoli "+euros(subtotal)+" IVA esclusa" : "Totale da confermare"}</p><section className="makito-custom"><h3>Il tuo logo su questi prodotti</h3><p>RAIA prepara una proposta per grafica e stampa in base alla quantità e alla posizione del marchio. Il costo della lavorazione viene quotato separatamente prima dell’ordine.</p><button className="service-action" disabled={sending} onClick={quote}>Richiedi personalizzazione a RAIA</button></section><button className="service-action" disabled={sending} onClick={submit}>{sending?'Invio in corso…':'Ordina articoli neutri · test'}</button></>}</>}
+      {print>0 && <fieldset className="makito-print"><legend>Stampa a cura di RAIA</legend>{prints.slice(1).map((option,i)=>{
+        const id=i+1;
+        const amount=unit(selected.variants.find(v=>v.code===variant)?.tiers,qty,id);
+        return <label key={id}><input type="radio" name="print" checked={print===id} onChange={()=>setPrint(id)}/><span>{option.name}<small>+{option.percent}%</small></span><strong>{amount!=null ? euros(amount)+' / pz' : 'Su richiesta'}</strong></label>;
+      })}</fieldset>}
+      <p className="makito-price">{price!=null ? euros(price)+" / pz · "+euros(price*qty)+" per la quantità scelta" : "Prezzo su richiesta"}</p><small>{prints[print].name} · IVA inclusa</small><div className="makito-actions"><button className="service-action" disabled={!variant || !Number.isInteger(qty) || qty<1 || qty>99999} onClick={add}>Aggiungi al carrello</button><button className="service-action" onClick={()=>setPrint(print?0:1)}>{print?"Torna all’articolo neutro":"Personalizza"}</button></div></>:
+      receipt?<><h2 id="product-heading">Ordine di test confermato.</h2><p>Riferimento cliente Makito <strong>{receipt.reference}</strong></p>{receipt.rows.map(r=><p key={r.variant+r.print}>{r.quantity} × {r.label} · {prints[r.print].name}</p>)}</>:
+      <><h2 id="product-heading">Il tuo carrello.</h2>{!cart.length?<p>Il carrello è vuoto.</p>:<><div className="catalog-demo__rows">{cart.map(row=><div key={row.variant+":"+row.print}><div><strong>{row.name}</strong><small>{row.label} · {prints[row.print].name}</small></div><span>{row.quantity} pz<br/>{unit(row.tiers,row.quantity,row.print)!=null ? euros(unit(row.tiers,row.quantity,row.print)*row.quantity) : "Su richiesta"}</span><button className="catalog-demo__remove" disabled={sending} onClick={()=>{update(cart.filter(r=>r!==row));reference.current='';}}>Rimuovi</button></div>)}</div>
+      <p>{count} pezzi · {known ? "Totale articoli "+euros(subtotal)+" IVA inclusa" : "Totale da confermare"}</p><button className="service-action" disabled={sending} onClick={submit}>{sending?'Invio in corso…':'Conferma ordine di test'}</button></>}</>}
       <p role="status">{message}</p>
     </dialog>
   </section>;
