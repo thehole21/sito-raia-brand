@@ -3,15 +3,10 @@ import {useEffect,useRef,useState} from 'react';
 import {ArrowLeft, ShoppingBag, X} from 'lucide-react';
 
 const euros = cents => (cents/100).toLocaleString('it-IT',{style:'currency',currency:'EUR'});
-const prints = [
-  {name:'Articolo neutro', percent:0},
-  {name:'Stampa standard', percent:10},
-  {name:'Stampa premium', percent:15},
-  {name:'Stampa gold', percent:20}
-];
-function gross(net,print=0){
-  return Math.round(net*(100+prints[print].percent)*122/10000);
-}
+const prints=[{name:'Articolo neutro',fee:0},{name:'Solo scritta',fee:100},{name:'Solo logo',fee:200},{name:'Scritta e logo',fee:250}];
+const fonts=['Arial','Verdana','Georgia','Tahoma','Trebuchet MS','Times New Roman','Courier New','Impact','Palatino Linotype','Segoe UI'];
+const initial={text:{x:50,y:55,size:7,angle:0,font:'Arial',bold:false,italic:false},logo:{x:50,y:40,size:24,angle:0}};
+function gross(net,print=0){return Math.round(net*122/100)+prints[print].fee;}
 function unit(tiers,qty,print=0){
   const net=tiers?.findLast(t=>t.min<=qty)?.cents;
   return net == null ? null : gross(net,print);
@@ -24,8 +19,22 @@ export default function CatalogDemo(){
   const [query,search]=useState(''), [group,filter]=useState(''), [page,paginate]=useState(1);
   const [data,show]=useState(null), [loading,busy]=useState(true), [error,fail]=useState(''), [retry,refresh]=useState(0);
   const [selected,select]=useState(null), [variant,choose]=useState(''), [qty,quantity]=useState(1);
-  const [print,setPrint]=useState(0);
+  const [editing,setEditing]=useState(false),[layer,setLayer]=useState('text'),[design,setDesign]=useState(initial);
+  const proof=useRef(null),drag=useRef(null),categories=useRef(null);
+  function alter(key,values){setDesign(d=>({...d,[key]:{...d[key],...values}}));}
+  function artworkProps(key){
+    const d=design[key];
+    return {className:'proof-layer',tabIndex:0,role:'button','aria-label':key==='text'?'Posizione scritta':'Posizione logo',
+      style:{left:d.x+'%',top:d.y+'%',transform:'translate(-50%,-50%) rotate('+d.angle+'deg)',
+        ...(key==='logo'?{width:d.size+'%'}:{fontFamily:d.font,fontWeight:d.bold?700:400,fontStyle:d.italic?'italic':'normal',fontSize:d.size+'cqw'})},
+      onPointerDown:e=>{setLayer(key);e.currentTarget.setPointerCapture(e.pointerId);drag.current={key,x:e.clientX,y:e.clientY,start:d};},
+      onPointerMove:e=>{const a=drag.current;if(a?.key!==key)return;const rect=proof.current.getBoundingClientRect();
+        alter(key,{x:Math.min(100,Math.max(0,a.start.x+(e.clientX-a.x)*100/rect.width)),y:Math.min(100,Math.max(0,a.start.y+(e.clientY-a.y)*100/rect.height))});},
+      onLostPointerCapture:()=>{drag.current=null;},onKeyDown:e=>{const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(delta){e.preventDefault();alter(key,{x:Math.max(0,Math.min(100,d.x+delta[0])),y:Math.max(0,Math.min(100,d.y+delta[1]))});}}
+    };
+  }
   const [caption,setCaption]=useState(''), [logo,setLogo]=useState(null);
+  const print=editing ? Number(Boolean(caption.trim()))+2*Number(Boolean(logo)) : 0;
   const objectUrls=useRef(new Set());
   useEffect(()=>{
     const urls=objectUrls.current;
@@ -59,13 +68,13 @@ export default function CatalogDemo(){
     return ()=>{clearTimeout(timer);controller.abort();};
   },[query,group,page,retry]);
   function open(p){
-    setCaption('');setLogo(null);setPrint(0);select(p);choose(p?.variants[0]?.code || '');quantity(1);notify('');confirm('');
+    setCaption('');setLogo(null);setLayer('text');setDesign(initial);setEditing(false);select(p);choose(p?.variants[0]?.code || '');quantity(1);notify('');confirm('');
     dialog.current.showModal();
   }
   function add(){
     const v=selected.variants.find(item=>item.code===variant);
-    const artwork=print ? {caption:caption.trim(),logo} : {caption:'',logo:null};
-    const old=cart.find(row=>row.variant===variant && row.print===print &&
+    const artwork=print ? {caption:caption.trim(),logo,design} : {caption:'',logo:null};
+    const old=cart.find(row=>row.variant===variant && row.print===print && (!print || row.design===design) &&
       row.caption===artwork.caption && row.logo?.url===artwork.logo?.url);
     if(!v || !Number.isInteger(qty) || qty<1 || (old?.quantity || 0)+qty>99999) {
       notify('Verifica la quantità richiesta.');return;
@@ -99,7 +108,7 @@ export default function CatalogDemo(){
     <header className="catalog-demo__opening"><div><span className="catalog-demo__eyebrow">CATALOGO AZIENDALE</span><h1>Il tuo brand.<br/><em>Ogni giorno.</em></h1></div>
       <button className="service-action" onClick={()=>open(null)}><ShoppingBag size={17}/> Carrello · {count}</button></header>
     <div className="catalog-demo__tools"><label className="catalog-demo__search"><input aria-label="Cerca nel catalogo" type="search" placeholder="Cerca prodotto o codice" value={query} onChange={e=>{search(e.target.value);paginate(1);}}/></label>
-      <select aria-label="Categoria" value={group} onChange={e=>{filter(e.target.value);paginate(1);}}><option value="">Tutte le categorie</option>{data?.categories.map(c=><option key={c}>{c}</option>)}</select></div>
+      <details className="category-picker" ref={categories} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false;}} onKeyDown={e=>{if(e.key==='Escape'){categories.current.open=false;categories.current.querySelector('summary').focus();}}}><summary>{group||'Tutte le categorie'} <span aria-hidden="true">⌄</span></summary><div>{['',...(data?.categories||[])].map(c=><button key={c} aria-pressed={group===c} onClick={()=>{filter(c);paginate(1);categories.current.open=false;categories.current.querySelector('summary').focus();}}>{c||'Tutte le categorie'}</button>)}</div></details></div>
     <p role="status">{loading?'Caricamento catalogo…':error || data?.total+' prodotti'}</p>
     {error && <button onClick={()=>refresh(retry+1)}>Riprova</button>}
     {!loading && !error && <><div className="catalog-demo__grid">{data?.items.map(p=><article key={p.id} className="catalog-demo__card">
@@ -109,22 +118,25 @@ export default function CatalogDemo(){
     <dialog ref={dialog} className={selected?"catalog-dialog product-dialog":"catalog-dialog"} aria-labelledby="product-heading" onCancel={e=>{if(sending)e.preventDefault();}}>
       <button className="catalog-dialog__close" aria-label="Chiudi" disabled={sending} onClick={()=>dialog.current.close()}><X/></button>
       {selected?<><header className="product-head">
-        {print>0?<button className="product-back" onClick={()=>{setPrint(0);notify('');}}><ArrowLeft size={15}/> Torna indietro</button>:<small>{selected.type} · {selected.ref}</small>}
-        <h2 id="product-heading">{print?'Personalizza '+selected.name:selected.name}</h2>
-      </header><div className="product-layout"><figure className="product-proof">
+        {editing?<button className="product-back" onClick={()=>{setEditing(false);notify('');}}><ArrowLeft size={15}/> Torna indietro</button>:<small>{selected.type} · {selected.ref}</small>}
+        <h2 id="product-heading">{editing?'Personalizza '+selected.name:selected.name}</h2>
+      </header><div className="product-layout"><figure className="product-proof" ref={proof}>
         {image && <img className="product-shot" src={image} alt={selected.name}/>}
-        {print>0 && <div className="product-mark">{logo && <img src={logo.url} alt="Il tuo logo"/>}{caption && <strong>{caption}</strong>}</div>}
-        {print>0 && <figcaption>Anteprima indicativa</figcaption>}
+        {editing && <>{logo && <span {...artworkProps('logo')}><img draggable="false" src={logo.url} alt="Il tuo logo"/></span>}{caption.trim() && <span {...artworkProps('text')}>{caption}</span>}</>}
+        {editing && <figcaption>Anteprima indicativa</figcaption>}
       </figure><div className="product-fields">
-      {print===0?<><label>Variante<select value={variant} onChange={e=>choose(e.target.value)}>{selected.variants.map(v=><option key={v.code} value={v.code}>{v.label} · {v.ref}</option>)}</select></label>
+      {!editing?<><label>Variante<select value={variant} onChange={e=>choose(e.target.value)}>{selected.variants.map(v=><option key={v.code} value={v.code}>{v.label} · {v.ref}</option>)}</select></label>
       <label>Quantità<input type="number" min="1" max="99999" value={qty} onChange={e=>quantity(e.target.value===''?'':Number(e.target.value))}/></label></>:
-      <><label>Tipo di stampa<select value={print} onChange={e=>setPrint(Number(e.target.value))}>{prints.slice(1).map((option,i)=><option key={option.name} value={i+1}>{option.name} (+{option.percent}%)</option>)}</select></label>
-      <label>Scritta<input value={caption} maxLength={32} placeholder="Il tuo testo" onChange={e=>setCaption(e.target.value)}/></label>
-      <label>Logo · PNG, JPG o WebP<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{upload(e.target.files[0]);e.target.value='';}}/></label>
-      {logo && <button className="product-back" onClick={()=>setLogo(null)}>Rimuovi logo</button>}</>}
+      <><div className="layer-switch">{[['text','Scritta'],['logo','Logo']].map(([key,title])=><button key={key} aria-pressed={layer===key} onClick={()=>setLayer(key)}>{title}</button>)}</div>
+      {layer==='text'?<><label>Scritta<input value={caption} maxLength={32} placeholder="Il tuo testo" onChange={e=>setCaption(e.target.value)}/></label>
+      <div className="type-tools"><select aria-label="Carattere" value={design.text.font} onChange={e=>alter('text',{font:e.target.value})}>{fonts.map(f=><option key={f}>{f}</option>)}</select>{[['bold','Grassetto','B'],['italic','Corsivo','I']].map(([key,label,icon])=><button key={key} aria-label={label} aria-pressed={design.text[key]} onClick={()=>alter('text',{[key]:!design.text[key]})}>{icon}</button>)}</div></>:
+      <><label>Logo · PNG, JPG o WebP<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{upload(e.target.files[0]);e.target.value='';}}/></label>{logo && <button className="product-back" onClick={()=>setLogo(null)}>Rimuovi logo</button>}</>}
+      <div className="scale-tools"><label>Dimensione<input type="range" min={layer==='text'?2:5} max={layer==='text'?18:80} value={design[layer].size} onChange={e=>alter(layer,{size:Number(e.target.value)})}/></label>
+      <label>Rotazione · {design[layer].angle}°<input type="range" min="-180" max="180" value={design[layer].angle} onChange={e=>alter(layer,{angle:Number(e.target.value)})}/></label></div>
+      <small>{prints[print].name} · +{euros(prints[print].fee)} / pz</small></>}
       <strong className="product-total">{price!=null ? euros(price)+" / pz · "+euros(price*qty)+" totali" : "Prezzo su richiesta"} <small>IVA inclusa</small></strong>
-      <div className="makito-actions"><button className="service-action" disabled={!variant || !Number.isInteger(qty) || qty<1 || qty>99999 || (print>0 && !logo && !caption.trim())} onClick={add}>Aggiungi al carrello</button>
-      {!print && <button className="service-action" disabled={!variant || !Number.isInteger(qty) || qty<1 || qty>99999} onClick={()=>setPrint(1)}>Personalizza</button>}</div>
+      <div className="makito-actions"><button className="service-action" disabled={!variant || !Number.isInteger(qty) || qty<1 || qty>99999 || (editing && !logo && !caption.trim())} onClick={add}>Aggiungi al carrello</button>
+      {!editing && <button className="service-action" disabled={!variant || !Number.isInteger(qty) || qty<1 || qty>99999} onClick={()=>setEditing(true)}>Personalizza</button>}</div>
       </div></div></>:
       receipt?<><h2 id="product-heading">Ordine di test confermato.</h2><p>Riferimento cliente Makito <strong>{receipt.reference}</strong></p>{receipt.rows.map(r=><p key={r.id}>{r.quantity} × {r.label} · {prints[r.print].name}</p>)}</>:
       <><h2 id="product-heading">Il tuo carrello.</h2>{!cart.length?<p>Il carrello è vuoto.</p>:<><div className="catalog-demo__rows">{cart.map(row=><div key={row.id}><div><strong>{row.name}</strong><small>{row.label} · {prints[row.print].name}{row.caption && " · "+row.caption}{row.logo && " · "+row.logo.name}</small></div><span>{row.quantity} pz<br/>{unit(row.tiers,row.quantity,row.print)!=null ? euros(unit(row.tiers,row.quantity,row.print)*row.quantity) : "Su richiesta"}</span><button className="catalog-demo__remove" disabled={sending} onClick={()=>{update(cart.filter(r=>r!==row));reference.current='';}}>Rimuovi</button></div>)}</div>
