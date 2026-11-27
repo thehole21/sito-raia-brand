@@ -1,5 +1,7 @@
 'use client';
 import {useEffect,useMemo,useRef,useState} from 'react';
+import starter from '@/lib/catalog-start.json';
+const firstPhotos=new Map(starter.items.map(p=>[String(p.id),p.image]));
 import {ArrowLeft, ShoppingBag, X} from 'lucide-react';
 
 const euros = cents => (cents/100).toLocaleString('it-IT',{style:'currency',currency:'EUR'});
@@ -16,7 +18,7 @@ function from(product) {
 }
 export default function CatalogDemo(){
   const [query,search]=useState(''), [group,filter]=useState(''), [page,paginate]=useState(1);
-  const [index,show]=useState(null), [loading,busy]=useState(true), [error,fail]=useState(''), [retry,refresh]=useState(0);
+  const [index,show]=useState(null), [error,fail]=useState(''), [retry,refresh]=useState(0);
   const [selected,select]=useState(null), [variant,choose]=useState(''), [qty,quantity]=useState(1);
   const [editing,setEditing]=useState(false),[layer,setLayer]=useState('text'),[design,setDesign]=useState(initial);
   const proof=useRef(null),drag=useRef(null),categories=useRef(null);
@@ -57,22 +59,22 @@ export default function CatalogDemo(){
   const count=cart.reduce((sum,row)=>sum+row.quantity,0);
   useEffect(()=>{
     const controller=new AbortController();
-    busy(true);fail('');
+    fail('');
     fetch('/api/catalogo?index=1',{signal:controller.signal}).then(async res=>{
       if(!res.ok)throw Error();
       const {rows,groups}=await res.json();
-      const items=rows.map(([id,ref,name,type,group,image,floor])=>({id,ref,name,type,category:groups[group],image,floor,
+      const items=rows.map(([id,ref,name,type,group,image,floor])=>({id,ref,name,type,category:groups[group],image:firstPhotos.get(String(id)) || image,floor,
         search:[name,type,ref,id,groups[group]].join(' ').toLocaleLowerCase('it')}));
       if(!controller.signal.aborted)show({groups,items});
     }).catch(()=>{if(!controller.signal.aborted)fail('Catalogo temporaneamente indisponibile.');})
-      .finally(()=>{if(!controller.signal.aborted)busy(false);});
+      ;
     return ()=>controller.abort();
   },[retry]);
   const hits=useMemo(()=>{
     const term=query.trim().toLocaleLowerCase('it');
-    return index?.items.filter(p=>(!group||p.category===group)&&p.search.includes(term))||[];
+    return (index?.items || starter.items).filter(p=>(!group||p.category===group)&&p.search.includes(term))||[];
   },[index,group,query]);
-  const data={items:hits.slice((page-1)*12,page*12),total:hits.length,pages:Math.ceil(hits.length/12),categories:index?.groups};
+  const data={items:hits.slice((page-1)*12,page*12),total:!index&&!query&&!group?starter.total:hits.length,pages:Math.ceil(hits.length/12),categories:index?.groups};
   const details=useRef(new Map()),active=useRef(0);
   async function open(p){
     const sequence=++active.current;
@@ -127,15 +129,15 @@ export default function CatalogDemo(){
   const subtotal = cart.reduce((sum,r)=>sum+(unit(r.tiers,r.quantity,r.print)||0)*r.quantity,0);
   return <section className="catalog-demo shell">
     <div className="catalog-demo__ribbon"><span><i/> Ambiente di test Makito</span><span>Prezzi IVA inclusa · Ordini di test</span></div>
-    <header className="catalog-demo__opening"><div><span className="catalog-demo__eyebrow">CATALOGO AZIENDALE</span><h1>Il tuo brand.<br/><em>Ogni giorno.</em></h1></div>
+    <header className="catalog-demo__opening"><div><span className="catalog-demo__eyebrow">CATALOGO AZIENDALE</span><div className="page-opening catalog-title"><h1>Il tuo brand,<br/><em>ogni giorno.</em></h1></div></div>
       <button className="service-action" onClick={()=>open(null)}><ShoppingBag size={17}/> Carrello · {count}</button></header>
     <div className="catalog-demo__tools"><label className="catalog-demo__search"><input aria-label="Cerca nel catalogo" type="search" placeholder="Cerca prodotto o codice" value={query} onChange={e=>{search(e.target.value);paginate(1);}}/></label>
       <details className="category-picker" ref={categories} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false;}} onKeyDown={e=>{if(e.key==='Escape'){categories.current.open=false;categories.current.querySelector('summary').focus();}}}><summary>{group||'Tutte le categorie'} <span aria-hidden="true">⌄</span></summary><div>{['',...(data?.categories||[])].map(c=><button key={c} aria-pressed={group===c} onClick={()=>{filter(c);paginate(1);categories.current.open=false;categories.current.querySelector('summary').focus();}}>{c||'Tutte le categorie'}</button>)}</div></details></div>
-    <p role="status">{loading?'Caricamento catalogo…':error || data?.total+' prodotti'}</p>
+    <p role="status">{error || data.total+' prodotti'}</p>
     {error && <button onClick={()=>refresh(retry+1)}>Riprova</button>}
-    {!loading && !error && <><div className="catalog-demo__grid">{data?.items.map(p=><article key={p.id} className="catalog-demo__card">
+    {<><div className="catalog-demo__grid">{data?.items.map(p=><article key={p.id} className="catalog-demo__card">
       <button className="makito-photo" aria-label={'Apri '+p.name} onClick={()=>open(p)}>{p.image && <img loading="lazy" decoding="async" src={p.image} alt={p.type+' '+p.name}/>}</button>
-      <div className="catalog-demo__card-body"><span>{p.category} · {p.ref}</span><h2>{p.name}</h2><p>{p.type}</p><strong className="makito-price">{from(p)}</strong><button className="service-action" onClick={()=>open(p)}>Scegli variante</button></div>
+      <div className="catalog-demo__card-body"><span>{p.category} · {p.ref}</span><h2>{p.name}</h2><p>{p.type}</p><strong className="makito-price">{index?from(p):"Prezzo in aggiornamento"}</strong><button className="service-action" onClick={()=>open(p)}>Scegli variante</button></div>
     </article>)}</div>{data?.total===0?<p>Prova un altro nome o codice prodotto.</p>:<nav className="makito-pages" aria-label="Pagine del catalogo"><button disabled={page<=1} onClick={()=>paginate(page-1)}>Precedente</button><span>{page} / {data?.pages}</span><button disabled={page>=data?.pages} onClick={()=>paginate(page+1)}>Successiva</button></nav>}</>}
     <dialog ref={dialog} className={selected?"catalog-dialog product-dialog":"catalog-dialog"} aria-labelledby="product-heading" onCancel={e=>{if(sending)e.preventDefault();}}>
       <button className="catalog-dialog__close" aria-label="Chiudi" disabled={sending} onClick={()=>dialog.current.close()}><X/></button>

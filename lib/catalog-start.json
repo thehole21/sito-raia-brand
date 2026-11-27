@@ -1,0 +1,113 @@
+{
+  "items": [
+    {
+      "ref": "5246",
+      "category": "Tecnologia E Accessori",
+      "image": "/images/catalogo-demo/15246.webp",
+      "id": "15246",
+      "search": "komir",
+      "name": "Komir",
+      "type": "Telecamera Sportiva"
+    },
+    {
+      "ref": "3190",
+      "category": "Articoli Sostenibili",
+      "image": "/images/catalogo-demo/13190.webp",
+      "id": "13190",
+      "search": "ecocard",
+      "name": "Ecocard",
+      "type": "Taccuino"
+    },
+    {
+      "ref": "3437",
+      "category": "Articoli Sostenibili",
+      "image": "/images/catalogo-demo/13437.webp",
+      "id": "13437",
+      "search": "tunel",
+      "name": "Tunel",
+      "type": "Taccuino"
+    },
+    {
+      "ref": "5617",
+      "category": "Estate E Spiaggia",
+      "image": "/images/catalogo-demo/15617.webp",
+      "id": "15617",
+      "search": "zeusty",
+      "name": "Zeusty",
+      "type": "Pallone"
+    },
+    {
+      "ref": "5924",
+      "category": "Estate E Spiaggia",
+      "image": "/images/catalogo-demo/15924.webp",
+      "id": "15924",
+      "search": "tunak",
+      "name": "Tunak",
+      "type": "Occhiali da Sole"
+    },
+    {
+      "ref": "6181",
+      "category": "Tecnologia E Accessori",
+      "image": "/images/catalogo-demo/16181.webp",
+      "id": "16181",
+      "search": "denzel",
+      "name": "Denzel",
+      "type": "Cassa"
+    },
+    {
+      "ref": "2008",
+      "category": "Berretti E Cappelli",
+      "image": "/images/catalogo-demo/12008.webp",
+      "id": "12008",
+      "search": "nwovenband",
+      "name": "Nwovenband",
+      "type": "Nastro per Cappello"
+    },
+    {
+      "ref": "2008C",
+      "category": "Altri articoli",
+      "image": "/api/catalogo/foto?file=12008C%2Fprincipal%2F2008C-W.jpg",
+      "id": "12008C",
+      "search": "sprint",
+      "name": "Sprint",
+      "type": "Nastro per Cappello"
+    },
+    {
+      "ref": "2050",
+      "category": "Agricoltura",
+      "image": "/images/catalogo-demo/12050.webp",
+      "id": "12050",
+      "search": "40 l/ m2",
+      "name": "40 L/ m2",
+      "type": "Pluviometro"
+    },
+    {
+      "ref": "2233",
+      "category": "Bar, Enoteca E Hotel",
+      "image": "/images/catalogo-demo/12233.webp",
+      "id": "12233",
+      "search": "1l",
+      "name": "1L",
+      "type": "Borraccia per Vino"
+    },
+    {
+      "ref": "2320",
+      "category": "Ufficio E Affari",
+      "image": "/images/catalogo-demo/12320.webp",
+      "id": "12320",
+      "search": "ener",
+      "name": "Ener",
+      "type": "Calendario da Tavolo"
+    },
+    {
+      "ref": "2321",
+      "category": "Ufficio E Affari",
+      "image": "/images/catalogo-demo/12321.webp",
+      "id": "12321",
+      "search": "feber",
+      "name": "Feber",
+      "type": "Calendario da Tavolo"
+    }
+  ],
+  "total": 4544
+}
