@@ -34,7 +34,11 @@ export default function CatalogDemo(){
     };
   }
   const [caption,setCaption]=useState(''), [logo,setLogo]=useState(null);
-  const print=editing ? Number(Boolean(caption.trim()))+2*Number(Boolean(logo)) : 0;
+  const [mode,setMode]=useState(1);
+  const print=editing ? mode : 0;
+  const textEnabled=editing && mode!==2;
+  const logoEnabled=editing && mode!==1;
+  const incomplete=(textEnabled && !caption.trim()) || (logoEnabled && !logo);
   const objectUrls=useRef(new Set());
   useEffect(()=>{
     const urls=objectUrls.current;
@@ -68,12 +72,13 @@ export default function CatalogDemo(){
     return ()=>{clearTimeout(timer);controller.abort();};
   },[query,group,page,retry]);
   function open(p){
-    setCaption('');setLogo(null);setLayer('text');setDesign(initial);setEditing(false);select(p);choose(p?.variants[0]?.code || '');quantity(1);notify('');confirm('');
+    setMode(1);setCaption('');setLogo(null);setLayer('text');setDesign(initial);setEditing(false);select(p);choose(p?.variants[0]?.code || '');quantity(1);notify('');confirm('');
     dialog.current.showModal();
   }
   function add(){
     const v=selected.variants.find(item=>item.code===variant);
-    const artwork=print ? {caption:caption.trim(),logo,design} : {caption:'',logo:null};
+    if(incomplete)return;
+    const artwork=print ? {caption:textEnabled?caption.trim():'',logo:logoEnabled?logo:null,design} : {caption:'',logo:null};
     const old=cart.find(row=>row.variant===variant && row.print===print && (!print || row.design===design) &&
       row.caption===artwork.caption && row.logo?.url===artwork.logo?.url);
     if(!v || !Number.isInteger(qty) || qty<1 || (old?.quantity || 0)+qty>99999) {
@@ -122,12 +127,13 @@ export default function CatalogDemo(){
         <h2 id="product-heading">{editing?'Personalizza '+selected.name:selected.name}</h2>
       </header><div className="product-layout"><figure className="product-proof" ref={proof}>
         {image && <img className="product-shot" src={image} alt={selected.name}/>}
-        {editing && <>{logo && <span {...artworkProps('logo')}><img draggable="false" src={logo.url} alt="Il tuo logo"/></span>}{caption.trim() && <span {...artworkProps('text')}>{caption}</span>}</>}
+        {editing && <>{logoEnabled && logo && <span {...artworkProps('logo')}><img draggable="false" src={logo.url} alt="Il tuo logo"/></span>}{textEnabled && caption.trim() && <span {...artworkProps('text')}>{caption}</span>}</>}
         {editing && <figcaption>Anteprima indicativa</figcaption>}
       </figure><div className="product-fields">
       {!editing?<><label>Variante<select value={variant} onChange={e=>choose(e.target.value)}>{selected.variants.map(v=><option key={v.code} value={v.code}>{v.label} · {v.ref}</option>)}</select></label>
       <label>Quantità<input type="number" min="1" max="99999" value={qty} onChange={e=>quantity(e.target.value===''?'':Number(e.target.value))}/></label></>:
-      <><div className="layer-switch">{[['text','Scritta'],['logo','Logo']].map(([key,title])=><button key={key} aria-pressed={layer===key} onClick={()=>setLayer(key)}>{title}</button>)}</div>
+      <><div className="layer-switch print-modes" role="group" aria-label="Tipo di personalizzazione">{['Scritta','Logo','Scritta + logo'].map((title,i)=><button key={title} aria-pressed={mode===i+1} onClick={()=>{setMode(i+1);setLayer(i===1?'logo':'text');notify('');}}>{title}<small>+{euros(prints[i+1].fee)}</small></button>)}</div>
+      {mode===3 && <div className="layer-switch edit-layer" role="group" aria-label="Elemento da modificare">{[['text','Scritta'],['logo','Logo']].map(([key,title])=><button key={key} aria-pressed={layer===key} onClick={()=>setLayer(key)}>Modifica {title.toLowerCase()}</button>)}</div>}
       {layer==='text'?<><label>Scritta<input value={caption} maxLength={32} placeholder="Il tuo testo" onChange={e=>setCaption(e.target.value)}/></label>
       <div className="type-tools"><select aria-label="Carattere" value={design.text.font} onChange={e=>alter('text',{font:e.target.value})}>{fonts.map(f=><option key={f}>{f}</option>)}</select>{[['bold','Grassetto','B'],['italic','Corsivo','I']].map(([key,label,icon])=><button key={key} aria-label={label} aria-pressed={design.text[key]} onClick={()=>alter('text',{[key]:!design.text[key]})}>{icon}</button>)}</div></>:
       <><label>Logo · PNG, JPG o WebP<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{upload(e.target.files[0]);e.target.value='';}}/></label>{logo && <button className="product-back" onClick={()=>setLogo(null)}>Rimuovi logo</button>}</>}
@@ -135,7 +141,7 @@ export default function CatalogDemo(){
       <label>Rotazione · {design[layer].angle}°<input type="range" min="-180" max="180" value={design[layer].angle} onChange={e=>alter(layer,{angle:Number(e.target.value)})}/></label></div>
       <small>{prints[print].name} · +{euros(prints[print].fee)} / pz</small></>}
       <strong className="product-total">{price!=null ? euros(price)+" / pz · "+euros(price*qty)+" totali" : "Prezzo su richiesta"} <small>IVA inclusa</small></strong>
-      <div className="makito-actions"><button className="service-action" disabled={!variant || !Number.isInteger(qty) || qty<1 || qty>99999 || (editing && !logo && !caption.trim())} onClick={add}>Aggiungi al carrello</button>
+      <div className="makito-actions"><button className="service-action" disabled={!variant || !Number.isInteger(qty) || qty<1 || qty>99999 || incomplete} onClick={add}>Aggiungi al carrello</button>
       {!editing && <button className="service-action" disabled={!variant || !Number.isInteger(qty) || qty<1 || qty>99999} onClick={()=>setEditing(true)}>Personalizza</button>}</div>
       </div></div></>:
       receipt?<><h2 id="product-heading">Ordine di test confermato.</h2><p>Riferimento cliente Makito <strong>{receipt.reference}</strong></p>{receipt.rows.map(r=><p key={r.id}>{r.quantity} × {r.label} · {prints[r.print].name}</p>)}</>:

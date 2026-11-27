@@ -23,3 +23,5 @@
 @media(max-width:550px) and (min-height:430px){.product-dialog .product-proof{height:clamp(48px,calc(100dvh - 380px),200px)}.category-picker>div{right:auto;left:0;min-width:min(245px,72vw)}.catalog-demo__tools:has(.category-picker){display:grid;grid-template-columns:1fr}.category-picker{justify-self:start}}
 @media(max-height:460px){.product-dialog .product-fields>small{line-height:1}.product-dialog .product-proof{height:44dvh}}
 
+
+.print-modes button{flex:1;padding:4px 2px}.print-modes button small{color:inherit;line-height:1.15}.edit-layer button{padding:3px 8px;font-size:12px}@media(max-width:550px) and (min-height:430px){.product-dialog:has(.edit-layer) .product-proof{height:clamp(48px,calc(100dvh - 435px),175px)}}
