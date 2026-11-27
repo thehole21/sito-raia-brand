@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
-import {ShoppingBag, X} from 'lucide-react';
+import {ArrowLeft, ShoppingBag, X} from 'lucide-react';
 
 const euros = cents => (cents/100).toLocaleString('it-IT',{style:'currency',currency:'EUR'});
 const prints = [
@@ -25,6 +25,21 @@ export default function CatalogDemo(){
   const [data,show]=useState(null), [loading,busy]=useState(true), [error,fail]=useState(''), [retry,refresh]=useState(0);
   const [selected,select]=useState(null), [variant,choose]=useState(''), [qty,quantity]=useState(1);
   const [print,setPrint]=useState(0);
+  const [caption,setCaption]=useState(''), [logo,setLogo]=useState(null);
+  const objectUrls=useRef(new Set());
+  useEffect(()=>{
+    const urls=objectUrls.current;
+    return ()=>{for(const url of urls)URL.revokeObjectURL(url);};
+  },[]);
+  function upload(file){
+    if(!file)return;
+    if(!['image/png','image/jpeg','image/webp'].includes(file.type) || file.size>5*1024*1024){
+      notify('Scegli un PNG, JPG o WebP fino a 5 MB.');return;
+    }
+    const url=URL.createObjectURL(file);
+    objectUrls.current.add(url);
+    setLogo({url,name:file.name});notify('');
+  }
   const [cart,update]=useState([]), [sending,send]=useState(false), [message,notify]=useState('');
   const [receipt,confirm]=useState(''), dialog=useRef(null), reference=useRef('');
   const count=cart.reduce((sum,row)=>sum+row.quantity,0);
@@ -44,18 +59,20 @@ export default function CatalogDemo(){
     return ()=>{clearTimeout(timer);controller.abort();};
   },[query,group,page,retry]);
   function open(p){
-    setPrint(0);select(p);choose(p?.variants[0]?.code || '');quantity(1);notify('');confirm('');
+    setCaption('');setLogo(null);setPrint(0);select(p);choose(p?.variants[0]?.code || '');quantity(1);notify('');confirm('');
     dialog.current.showModal();
   }
   function add(){
     const v=selected.variants.find(item=>item.code===variant);
-    const old=cart.find(row=>row.variant===variant && row.print===print);
+    const artwork=print ? {caption:caption.trim(),logo} : {caption:'',logo:null};
+    const old=cart.find(row=>row.variant===variant && row.print===print &&
+      row.caption===artwork.caption && row.logo?.url===artwork.logo?.url);
     if(!v || !Number.isInteger(qty) || qty<1 || (old?.quantity || 0)+qty>99999) {
       notify('Verifica la quantità richiesta.');return;
     }
     reference.current='';
     update(old?cart.map(row=>row===old?{...row,quantity:row.quantity+qty}:row):
-      [...cart,{variant,print,quantity:qty,name:selected.name,label:v.label,tiers:v.tiers}]);
+      [...cart,{id:crypto.randomUUID(),...artwork,variant,print,quantity:qty,name:selected.name,label:v.label,tiers:v.tiers}]);
     select(null);notify('');
   }
   async function submit(){
@@ -89,20 +106,28 @@ export default function CatalogDemo(){
       <button className="makito-photo" aria-label={'Apri '+p.name} onClick={()=>open(p)}>{p.image && <img loading="lazy" decoding="async" src={p.image} alt={p.type+' '+p.name}/>}</button>
       <div className="catalog-demo__card-body"><span>{p.category} · {p.ref}</span><h2>{p.name}</h2><p>{p.type}</p><strong className="makito-price">{from(p)}</strong><button className="service-action" onClick={()=>open(p)}>Scegli variante</button></div>
     </article>)}</div>{data?.total===0?<p>Prova un altro nome o codice prodotto.</p>:<nav className="makito-pages" aria-label="Pagine del catalogo"><button disabled={page<=1} onClick={()=>paginate(page-1)}>Precedente</button><span>{page} / {data?.pages}</span><button disabled={page>=data?.pages} onClick={()=>paginate(page+1)}>Successiva</button></nav>}</>}
-    <dialog ref={dialog} className="catalog-dialog" aria-labelledby="product-heading" onCancel={e=>{if(sending)e.preventDefault();}}>
+    <dialog ref={dialog} className={selected?"catalog-dialog product-dialog":"catalog-dialog"} aria-labelledby="product-heading" onCancel={e=>{if(sending)e.preventDefault();}}>
       <button className="catalog-dialog__close" aria-label="Chiudi" disabled={sending} onClick={()=>dialog.current.close()}><X/></button>
-      {selected?<><span className="catalog-demo__eyebrow">{selected.type} · {selected.ref}</span><h2 id="product-heading">{selected.name}</h2>
-      {image && <img className="makito-detail" src={image} alt={selected.name}/>}<p>{selected.description}</p>
-      <label>Variante<select value={variant} onChange={e=>choose(e.target.value)}>{selected.variants.map(v=><option key={v.code} value={v.code}>{v.label} · {v.ref}</option>)}</select></label>
-      <label>Quantità<input type="number" min="1" max="99999" value={qty} onChange={e=>quantity(e.target.value===''?'':Number(e.target.value))}/></label>
-      {print>0 && <fieldset className="makito-print"><legend>Stampa a cura di RAIA</legend>{prints.slice(1).map((option,i)=>{
-        const id=i+1;
-        const amount=unit(selected.variants.find(v=>v.code===variant)?.tiers,qty,id);
-        return <label key={id}><input type="radio" name="print" checked={print===id} onChange={()=>setPrint(id)}/><span>{option.name}<small>+{option.percent}%</small></span><strong>{amount!=null ? euros(amount)+' / pz' : 'Su richiesta'}</strong></label>;
-      })}</fieldset>}
-      <p className="makito-price">{price!=null ? euros(price)+" / pz · "+euros(price*qty)+" per la quantità scelta" : "Prezzo su richiesta"}</p><small>{prints[print].name} · IVA inclusa</small><div className="makito-actions"><button className="service-action" disabled={!variant || !Number.isInteger(qty) || qty<1 || qty>99999} onClick={add}>Aggiungi al carrello</button><button className="service-action" onClick={()=>setPrint(print?0:1)}>{print?"Torna all’articolo neutro":"Personalizza"}</button></div></>:
-      receipt?<><h2 id="product-heading">Ordine di test confermato.</h2><p>Riferimento cliente Makito <strong>{receipt.reference}</strong></p>{receipt.rows.map(r=><p key={r.variant+r.print}>{r.quantity} × {r.label} · {prints[r.print].name}</p>)}</>:
-      <><h2 id="product-heading">Il tuo carrello.</h2>{!cart.length?<p>Il carrello è vuoto.</p>:<><div className="catalog-demo__rows">{cart.map(row=><div key={row.variant+":"+row.print}><div><strong>{row.name}</strong><small>{row.label} · {prints[row.print].name}</small></div><span>{row.quantity} pz<br/>{unit(row.tiers,row.quantity,row.print)!=null ? euros(unit(row.tiers,row.quantity,row.print)*row.quantity) : "Su richiesta"}</span><button className="catalog-demo__remove" disabled={sending} onClick={()=>{update(cart.filter(r=>r!==row));reference.current='';}}>Rimuovi</button></div>)}</div>
+      {selected?<><header className="product-head">
+        {print>0?<button className="product-back" onClick={()=>{setPrint(0);notify('');}}><ArrowLeft size={15}/> Torna indietro</button>:<small>{selected.type} · {selected.ref}</small>}
+        <h2 id="product-heading">{print?'Personalizza '+selected.name:selected.name}</h2>
+      </header><div className="product-layout"><figure className="product-proof">
+        {image && <img className="product-shot" src={image} alt={selected.name}/>}
+        {print>0 && <div className="product-mark">{logo && <img src={logo.url} alt="Il tuo logo"/>}{caption && <strong>{caption}</strong>}</div>}
+        {print>0 && <figcaption>Anteprima indicativa</figcaption>}
+      </figure><div className="product-fields">
+      {print===0?<><label>Variante<select value={variant} onChange={e=>choose(e.target.value)}>{selected.variants.map(v=><option key={v.code} value={v.code}>{v.label} · {v.ref}</option>)}</select></label>
+      <label>Quantità<input type="number" min="1" max="99999" value={qty} onChange={e=>quantity(e.target.value===''?'':Number(e.target.value))}/></label></>:
+      <><label>Tipo di stampa<select value={print} onChange={e=>setPrint(Number(e.target.value))}>{prints.slice(1).map((option,i)=><option key={option.name} value={i+1}>{option.name} (+{option.percent}%)</option>)}</select></label>
+      <label>Scritta<input value={caption} maxLength={32} placeholder="Il tuo testo" onChange={e=>setCaption(e.target.value)}/></label>
+      <label>Logo · PNG, JPG o WebP<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{upload(e.target.files[0]);e.target.value='';}}/></label>
+      {logo && <button className="product-back" onClick={()=>setLogo(null)}>Rimuovi logo</button>}</>}
+      <strong className="product-total">{price!=null ? euros(price)+" / pz · "+euros(price*qty)+" totali" : "Prezzo su richiesta"} <small>IVA inclusa</small></strong>
+      <div className="makito-actions"><button className="service-action" disabled={!variant || !Number.isInteger(qty) || qty<1 || qty>99999 || (print>0 && !logo && !caption.trim())} onClick={add}>Aggiungi al carrello</button>
+      {!print && <button className="service-action" disabled={!variant || !Number.isInteger(qty) || qty<1 || qty>99999} onClick={()=>setPrint(1)}>Personalizza</button>}</div>
+      </div></div></>:
+      receipt?<><h2 id="product-heading">Ordine di test confermato.</h2><p>Riferimento cliente Makito <strong>{receipt.reference}</strong></p>{receipt.rows.map(r=><p key={r.id}>{r.quantity} × {r.label} · {prints[r.print].name}</p>)}</>:
+      <><h2 id="product-heading">Il tuo carrello.</h2>{!cart.length?<p>Il carrello è vuoto.</p>:<><div className="catalog-demo__rows">{cart.map(row=><div key={row.id}><div><strong>{row.name}</strong><small>{row.label} · {prints[row.print].name}{row.caption && " · "+row.caption}{row.logo && " · "+row.logo.name}</small></div><span>{row.quantity} pz<br/>{unit(row.tiers,row.quantity,row.print)!=null ? euros(unit(row.tiers,row.quantity,row.print)*row.quantity) : "Su richiesta"}</span><button className="catalog-demo__remove" disabled={sending} onClick={()=>{update(cart.filter(r=>r!==row));reference.current='';}}>Rimuovi</button></div>)}</div>
       <p>{count} pezzi · {known ? "Totale articoli "+euros(subtotal)+" IVA inclusa" : "Totale da confermare"}</p><button className="service-action" disabled={sending} onClick={submit}>{sending?'Invio in corso…':'Conferma ordine di test'}</button></>}</>}
       <p role="status">{message}</p>
     </dialog>
