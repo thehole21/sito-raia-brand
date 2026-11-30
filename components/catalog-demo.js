@@ -9,13 +9,13 @@ const euros = cents => (cents/100).toLocaleString('it-IT',{style:'currency',curr
 const prints=[{name:'Articolo neutro',fee:0},{name:'Solo scritta',fee:100},{name:'Solo logo',fee:200},{name:'Scritta e logo',fee:250}];
 const fonts=['Arial','Verdana','Georgia','Tahoma','Trebuchet MS','Times New Roman','Courier New','Impact','Palatino Linotype','Segoe UI'];
 const initial={text:{x:50,y:55,size:7,angle:0,font:'Arial',bold:false,italic:false},logo:{x:50,y:40,size:24,angle:0}};
-function gross(net,print=0){return Math.round(net*122/100)+prints[print].fee;}
+function gross(net,print=0){return net+prints[print].fee;}
 function unit(tiers,qty,print=0){
   const net=tiers?.findLast(t=>t.min<=qty)?.cents;
   return net == null ? null : gross(net,print);
 }
 function from(product) {
-  return product.floor!=null ? 'Da '+euros(gross(product.floor))+' / pz' : 'Prezzo su richiesta';
+  return product.floor!=null ? 'Da '+euros(gross(product.floor))+' / pz + IVA' : 'Prezzo su richiesta';
 }
 export default function CatalogDemo(){
   const [query,search]=useState(''), [group,filter]=useState(''), [page,paginate]=useState(1);
@@ -138,10 +138,10 @@ export default function CatalogDemo(){
   const known = cart.every(r=>unit(r.tiers,r.quantity,r.print)!=null);
   const subtotal = cart.reduce((sum,r)=>sum+(unit(r.tiers,r.quantity,r.print)||0)*r.quantity,0);
   return <section className="catalog-demo shell">
-    <div className="catalog-demo__ribbon"><span><i/> Ambiente di test Makito</span><span>Prezzi IVA inclusa · Ordini di test</span></div>
+    <div className="catalog-demo__ribbon"><span><i/> Ambiente di test Makito</span><span>Prezzi IVA esclusa · Ordini di test</span></div>
     <header className="catalog-demo__opening"><div><span className="catalog-demo__eyebrow">CATALOGO AZIENDALE</span><div className="page-opening catalog-title"><h1>Il tuo brand,<br/><em>ogni giorno.</em></h1></div></div>
-      <button className="service-action floating-cart" onClick={()=>open(null)}><ShoppingBag size={17}/> Carrello · {count}</button></header>
-    <OrderLookup/>
+      <button className="service-action floating-cart" onClick={()=>open(null)}><ShoppingBag size={17}/> Carrello · {count}</button><OrderLookup/></header>
+    
     <div className="catalog-demo__tools"><label className="catalog-demo__search"><input aria-label="Cerca nel catalogo" type="search" placeholder="Cerca prodotto o codice" value={query} onChange={e=>{search(e.target.value);paginate(1);}}/></label>
       <details className="category-picker" ref={categories} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false;}} onKeyDown={e=>{if(e.key==='Escape'){categories.current.open=false;categories.current.querySelector('summary').focus();}}}><summary>{group||'Tutte le categorie'} <ChevronDown size={16} aria-hidden="true"/></summary><div>{['',...(data?.categories||[])].map(c=><button key={c} aria-pressed={group===c} onClick={()=>{filter(c);paginate(1);categories.current.open=false;categories.current.querySelector('summary').focus();}}>{c||'Tutte le categorie'}</button>)}</div></details></div>
     <p role="status">{error || data.total+' prodotti'}</p>
@@ -170,13 +170,13 @@ export default function CatalogDemo(){
       <div className="scale-tools"><label>Dimensione<input type="range" min={layer==='text'?2:5} max={layer==='text'?18:80} value={design[layer].size} onChange={e=>alter(layer,{size:Number(e.target.value)})}/></label>
       <label>Rotazione · {design[layer].angle}°<input type="range" min="-180" max="180" value={design[layer].angle} onChange={e=>alter(layer,{angle:Number(e.target.value)})}/></label></div>
       <small>{prints[print].name} · +{euros(prints[print].fee)} / pz</small></>}
-      <strong className="product-total">{price!=null ? euros(price)+" / pz · "+euros(price*qty)+" totali" : "Prezzo su richiesta"} <small>IVA inclusa</small></strong>
+      <strong className="product-total">{price!=null ? euros(price)+" / pz · "+euros(price*qty)+" totali" : "Prezzo su richiesta"} <small>+ IVA</small></strong>
       <div className="makito-actions"><button className="service-action" disabled={!variant || !Number.isInteger(qty) || qty<1 || qty>99999 || incomplete} onClick={add}>Aggiungi al carrello</button>
       {!editing && <button className="service-action" disabled={!variant || !Number.isInteger(qty) || qty<1 || qty>99999} onClick={()=>setEditing(true)}>Personalizza</button>}</div>
       </div></div></>:
       receipt?<><h2 id="product-heading">Ordine di test confermato.</h2><p>Conserva questo codice per la sezione «Trova il tuo ordine» <strong>{receipt.reference}</strong></p>{receipt.rows.map(r=><p key={r.id}>{r.quantity} × {r.label} · {prints[r.print].name}</p>)}</>:
       <><h2 id="product-heading">Il tuo carrello.</h2>{!cart.length?<p>Il carrello è vuoto.</p>:<><div className="catalog-demo__rows">{cart.map(row=><div key={row.id}><div><strong>{row.name}</strong><small>{row.label} · {prints[row.print].name}{row.caption && " · "+row.caption}{row.logo && " · "+row.logo.name}</small></div><span>{row.quantity} pz<br/>{unit(row.tiers,row.quantity,row.print)!=null ? euros(unit(row.tiers,row.quantity,row.print)*row.quantity) : "Su richiesta"}</span><button className="catalog-demo__remove" disabled={sending} onClick={()=>{update(cart.filter(r=>r!==row));reference.current='';}}>Rimuovi</button></div>)}</div>
-      <p>{count} pezzi · {known ? "Totale articoli "+euros(subtotal)+" IVA inclusa" : "Totale da confermare"}</p><form onSubmit={submit}><h3>Ordina come ospite</h3><label>Nome o azienda<input required maxLength={100} autoComplete="name" value={guest.name} onChange={e=>setGuest({...guest,name:e.target.value})}/></label><label>Email di contatto<input required type="email" autoComplete="email" maxLength={254} value={guest.email} onChange={e=>setGuest({...guest,email:e.target.value})}/></label><div className="makito-custom"><strong>Pagamento</strong><small>Ambiente di prova · nessun addebito</small></div><button type="submit" className="service-action" disabled={sending || !known}>{sending?'Invio in corso…':'Conferma ordine di test'}</button></form></>}</>}
+      <div className="checkout-taxes"><span>{count} pezzi · Imponibile <b>{known?euros(subtotal):"Da confermare"}</b></span><span>IVA 22% <b>{known?euros(Math.round(subtotal*.22)):"—"}</b></span><strong>Totale IVA inclusa <b>{known?euros(subtotal+Math.round(subtotal*.22)):"—"}</b></strong></div><form onSubmit={submit}><h3>Ordina come ospite</h3><label>Nome o azienda<input required maxLength={100} autoComplete="name" value={guest.name} onChange={e=>setGuest({...guest,name:e.target.value})}/></label><label>Email di contatto<input required type="email" autoComplete="email" maxLength={254} value={guest.email} onChange={e=>setGuest({...guest,email:e.target.value})}/></label><div className="makito-custom"><strong>Pagamento</strong><small>Ambiente di prova · nessun addebito</small></div><button type="submit" className="service-action" disabled={sending || !known}>{sending?'Invio in corso…':'Conferma ordine di test'}</button></form></>}</>}
       <p role="status">{message}</p>
     </dialog>
   </section>;

@@ -21,7 +21,7 @@ export async function POST(req){
     const variants=new Map();
     for(const p of all)for(const v of p.variants||[])variants.set(material(p,v),p);
     const quantities=new Map(),lines=[];
-    let gross=0,cost=0;
+    let net=0,cost=0;
     for(const line of items){
       const {variant,quantity,print,caption,design,logoData}=line||{};
       const p=variants.get(variant);
@@ -33,15 +33,16 @@ export async function POST(req){
       const tier=prices.get(key)?.findLast(t=>t.min<=quantity);
       const base=purchaseCost(key,tier?.min);
       if(!tier||base==null)return error('Prezzo non disponibile per questa quantità.',409);
-      const amount=(Math.round(tier.cents*1.22)+[0,100,200,250][print])*quantity;
+      const amount=(tier.cents+[0,100,200,250][print])*quantity;
       const supplier=Math.round(base*quantity*100);
-      gross+=amount;cost+=supplier;
+      net+=amount;cost+=supplier;
       const sum=(quantities.get(variant)||0)+quantity;
       if(sum>99999)return error('Quantità eccessiva.',400);
       quantities.set(variant,sum);
       lines.push({variant,quantity,name:p.name,type:p.type,finish:finishes[print],caption,design,logoData,amount,supplier});
     }
-    const result=await office('save',{reference,hash,customer:{name:customer.name.trim(),email:customer.email},lines,gross,cost});
+    const vat=Math.round(net*.22),gross=net+vat;
+    const result=await office('save',{reference,hash,customer:{name:customer.name.trim(),email:customer.email},lines,net,vat,gross,cost});
     if(!result.ok)return error('Archivio demo temporaneamente indisponibile.',503);
     return Response.json(await result.json(),{headers:{'Cache-Control':'no-store'}});
   }catch{return error('Registrazione temporaneamente indisponibile. Puoi riprovare con lo stesso carrello.',503);}
