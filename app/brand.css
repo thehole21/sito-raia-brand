@@ -288,3 +288,5 @@ section.case-showcase .case-showcase__tile{opacity:1}
 .service-action svg { flex-shrink:0; }
 
 @media(min-width:960px) and (max-width:1250px){.site-header.site-header--preview .header-links{gap:12px}.site-header.site-header--preview .header-links a{font-size:12px}.site-header.site-header--preview .brand-logo__image{width:110px}.site-header.site-header--preview .header-quote{font-size:11px}.site-header.site-header--preview .site-header__inner{gap:14px}}
+
+.demo-office-link{border:1px solid var(--brand-line);padding:7px 9px;font-size:12px;color:var(--brand-wine);text-decoration:none}.demo-office-link:hover{border-color:currentColor}@media(max-width:959px){.demo-office-link{display:none}}

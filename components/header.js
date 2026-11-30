@@ -57,6 +57,7 @@ export default function Header({ showCatalog = false }) {
               <span className="header-quote__text">Richiedi preventivo</span>
               <span className="header-quote__icon"><ArrowUpRight size={18} strokeWidth={1.8} aria-hidden="true" /></span>
             </Link>
+            {showCatalog && <Link href="/pannello" className="demo-office-link">Pannello</Link>}
             <button
               className="header-menu" type="button"
               onClick={() => setOpen((value) => !value)}
@@ -88,6 +89,7 @@ export default function Header({ showCatalog = false }) {
         <Link href="/preventivo" className="mobile-nav-panel__cta" onClick={() => setOpen(false)}>
           Richiedi un preventivo <ArrowUpRight size={18} strokeWidth={1.6} aria-hidden="true" />
         </Link>
+        {showCatalog && <Link href="/pannello" className="mobile-nav-panel__cta" onClick={()=>setOpen(false)}>Pannello ordini <ArrowUpRight size={17}/></Link>}
         <div className="mobile-nav-panel__bottom"><span>SEGUICI</span><SocialLinks label="RAIA sui social dal menu mobile" /></div>
       </nav>
     </>
