@@ -1,8 +1,9 @@
 'use client';
 import {useEffect,useMemo,useRef,useState} from 'react';
+import OrderLookup from './order-lookup';
 import starter from '@/lib/catalog-start.json';
 const firstPhotos=new Map(starter.items.map(p=>[String(p.id),p.image]));
-import {ArrowLeft, ShoppingBag, X} from 'lucide-react';
+import {ArrowLeft, ChevronDown, ShoppingBag, X} from 'lucide-react';
 
 const euros = cents => (cents/100).toLocaleString('it-IT',{style:'currency',currency:'EUR'});
 const prints=[{name:'Articolo neutro',fee:0},{name:'Solo scritta',fee:100},{name:'Solo logo',fee:200},{name:'Scritta e logo',fee:250}];
@@ -108,15 +109,24 @@ export default function CatalogDemo(){
       [...cart,{id:crypto.randomUUID(),...artwork,variant,print,quantity:qty,name:selected.name,label:v.label,tiers:v.tiers}]);
     select(null);notify('');
   }
-  async function submit(){
+  const [guest,setGuest]=useState({name:'',email:''});
+  async function submit(event){
+    event.preventDefault();
     send(true);notify('');
     reference.current ||= 'RAIA-'+crypto.randomUUID().replaceAll('-','').slice(0,12).toUpperCase();
     try {
-      const quantities=new Map();
-      for(const row of cart) quantities.set(row.variant,(quantities.get(row.variant)||0)+row.quantity);
-      if([...quantities.values()].some(n=>n>99999))throw Error('Quantità massima per variante: 99.999 pezzi.');
-      const res=await fetch('/api/catalogo/ordine',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({reference:reference.current,items:Array.from(quantities,([variant,quantity])=>({variant,quantity}))})});
+      const items=[];
+      for(const row of cart){
+        let logoData=null;
+        if(row.logo){
+          const blob=await (await fetch(row.logo.url)).blob();
+          logoData=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);});
+        }
+        items.push({variant:row.variant,quantity:row.quantity,print:row.print,caption:row.caption||'',design:row.design,logoData});
+      }
+      const payload=JSON.stringify({reference:reference.current,customer:guest,items});
+      if(new Blob([payload]).size>4000000)throw Error('Riduci il peso complessivo dei loghi prima di inviare.');
+      const res=await fetch('/api/catalogo/ordine',{method:'POST',headers:{'Content-Type':'application/json'},body:payload});
       const result=await res.json();
       if(!res.ok) throw Error(result.error);
       confirm({reference:result.reference,rows:cart});update([]);reference.current='';
@@ -130,9 +140,10 @@ export default function CatalogDemo(){
   return <section className="catalog-demo shell">
     <div className="catalog-demo__ribbon"><span><i/> Ambiente di test Makito</span><span>Prezzi IVA inclusa · Ordini di test</span></div>
     <header className="catalog-demo__opening"><div><span className="catalog-demo__eyebrow">CATALOGO AZIENDALE</span><div className="page-opening catalog-title"><h1>Il tuo brand,<br/><em>ogni giorno.</em></h1></div></div>
-      <button className="service-action" onClick={()=>open(null)}><ShoppingBag size={17}/> Carrello · {count}</button></header>
+      <button className="service-action floating-cart" onClick={()=>open(null)}><ShoppingBag size={17}/> Carrello · {count}</button></header>
+    <OrderLookup/>
     <div className="catalog-demo__tools"><label className="catalog-demo__search"><input aria-label="Cerca nel catalogo" type="search" placeholder="Cerca prodotto o codice" value={query} onChange={e=>{search(e.target.value);paginate(1);}}/></label>
-      <details className="category-picker" ref={categories} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false;}} onKeyDown={e=>{if(e.key==='Escape'){categories.current.open=false;categories.current.querySelector('summary').focus();}}}><summary>{group||'Tutte le categorie'} <span aria-hidden="true">⌄</span></summary><div>{['',...(data?.categories||[])].map(c=><button key={c} aria-pressed={group===c} onClick={()=>{filter(c);paginate(1);categories.current.open=false;categories.current.querySelector('summary').focus();}}>{c||'Tutte le categorie'}</button>)}</div></details></div>
+      <details className="category-picker" ref={categories} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false;}} onKeyDown={e=>{if(e.key==='Escape'){categories.current.open=false;categories.current.querySelector('summary').focus();}}}><summary>{group||'Tutte le categorie'} <ChevronDown size={16} aria-hidden="true"/></summary><div>{['',...(data?.categories||[])].map(c=><button key={c} aria-pressed={group===c} onClick={()=>{filter(c);paginate(1);categories.current.open=false;categories.current.querySelector('summary').focus();}}>{c||'Tutte le categorie'}</button>)}</div></details></div>
     <p role="status">{error || data.total+' prodotti'}</p>
     {error && <button onClick={()=>refresh(retry+1)}>Riprova</button>}
     {<><div className="catalog-demo__grid">{data?.items.map(p=><article key={p.id} className="catalog-demo__card">
@@ -163,9 +174,9 @@ export default function CatalogDemo(){
       <div className="makito-actions"><button className="service-action" disabled={!variant || !Number.isInteger(qty) || qty<1 || qty>99999 || incomplete} onClick={add}>Aggiungi al carrello</button>
       {!editing && <button className="service-action" disabled={!variant || !Number.isInteger(qty) || qty<1 || qty>99999} onClick={()=>setEditing(true)}>Personalizza</button>}</div>
       </div></div></>:
-      receipt?<><h2 id="product-heading">Ordine di test confermato.</h2><p>Riferimento cliente Makito <strong>{receipt.reference}</strong></p>{receipt.rows.map(r=><p key={r.id}>{r.quantity} × {r.label} · {prints[r.print].name}</p>)}</>:
+      receipt?<><h2 id="product-heading">Ordine di test confermato.</h2><p>Codice per seguire il tuo ordine <strong>{receipt.reference}</strong></p>{receipt.rows.map(r=><p key={r.id}>{r.quantity} × {r.label} · {prints[r.print].name}</p>)}</>:
       <><h2 id="product-heading">Il tuo carrello.</h2>{!cart.length?<p>Il carrello è vuoto.</p>:<><div className="catalog-demo__rows">{cart.map(row=><div key={row.id}><div><strong>{row.name}</strong><small>{row.label} · {prints[row.print].name}{row.caption && " · "+row.caption}{row.logo && " · "+row.logo.name}</small></div><span>{row.quantity} pz<br/>{unit(row.tiers,row.quantity,row.print)!=null ? euros(unit(row.tiers,row.quantity,row.print)*row.quantity) : "Su richiesta"}</span><button className="catalog-demo__remove" disabled={sending} onClick={()=>{update(cart.filter(r=>r!==row));reference.current='';}}>Rimuovi</button></div>)}</div>
-      <p>{count} pezzi · {known ? "Totale articoli "+euros(subtotal)+" IVA inclusa" : "Totale da confermare"}</p><button className="service-action" disabled={sending} onClick={submit}>{sending?'Invio in corso…':'Conferma ordine di test'}</button></>}</>}
+      <p>{count} pezzi · {known ? "Totale articoli "+euros(subtotal)+" IVA inclusa" : "Totale da confermare"}</p><form onSubmit={submit}><h3>Ordina come ospite</h3><label>Nome o azienda<input required maxLength={100} autoComplete="name" value={guest.name} onChange={e=>setGuest({...guest,name:e.target.value})}/></label><label>Email per la conferma<input required type="email" autoComplete="email" maxLength={254} value={guest.email} onChange={e=>setGuest({...guest,email:e.target.value})}/></label><div className="makito-custom"><strong>Pagamento</strong><small>Ambiente di prova · nessun addebito</small></div><button type="submit" className="service-action" disabled={sending || !known}>{sending?'Invio in corso…':'Conferma ordine di test'}</button></form></>}</>}
       <p role="status">{message}</p>
     </dialog>
   </section>;

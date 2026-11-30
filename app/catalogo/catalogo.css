@@ -28,3 +28,5 @@
 @media(max-width:550px){.product-dialog:has(.edit-layer) .product-fields{gap:4px}.product-dialog .print-modes button{font-size:12px;line-height:1.15}.product-dialog:has(.edit-layer) .product-head h2{margin-bottom:5px}}
 
 .catalog-demo .catalog-title{display:contents}
+
+.category-picker summary,.category-picker>div{border-radius:0}.category-picker summary{display:flex;align-items:center;justify-content:space-between;gap:16px}.category-picker[open] summary svg{transform:rotate(180deg)}.floating-cart{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:30;box-shadow:0 4px 16px #33142130}.order-lookup{margin:0 0 20px;border-top:1px solid var(--brand-line);border-bottom:1px solid var(--brand-line);padding:12px 0}.order-lookup summary{cursor:pointer;color:var(--brand-wine);font-weight:600}.order-lookup form{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-top:14px}.order-lookup label{display:grid;gap:5px}.order-lookup input{padding:10px;border:1px solid var(--brand-line);background:transparent}.order-lookup p:empty{display:none}.catalog-dialog strong{overflow-wrap:anywhere}
