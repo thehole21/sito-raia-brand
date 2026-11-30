@@ -1,4 +1,4 @@
-import json, sqlite3, time, secrets, html, re, threading
+import base64, json, sqlite3, time, secrets, html, re, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs
 import jwt
@@ -44,13 +44,25 @@ class Service(BaseHTTPRequestHandler):
    row=c.execute('SELECT fingerprint,code FROM orders WHERE ref=?',(d['reference'],)).fetchone()
    return self.reply(200,{'reference':row[1]}) if row and row[0]==d['hash'] else self.reply(409,{})
  def do_GET(self):
-  if self.server.server_port!=7312 or self.headers.get('Host')!='127.0.0.1:7312' or self.path!='/':return self.reply(404,{})
+  if self.server.server_port!=7312 or self.headers.get('Host')!='127.0.0.1:7312':return self.reply(404,{})
+  asset=re.fullmatch(r'/lavorazione/(RAIA-[A-F0-9]{12})/([0-9]{1,3})/(logo|scheda)',self.path)
+  if asset:
+   ref,index,kind=asset.groups()
+   with db() as c:record=c.execute('SELECT body FROM orders WHERE ref=?',(ref,)).fetchone()
+   lines=json.loads(record[0])['lines'] if record else []
+   if int(index)>=len(lines):return self.reply(404,{})
+   line=lines[int(index)]
+   if kind=='scheda':return self.reply(200,{k:v for k,v in line.items() if k!='logoData'})
+   if not line.get('logoData'):return self.reply(404,{})
+   header,data=line['logoData'].split(',',1);ext=header.split('/')[1].split(';')[0]
+   self.send_response(200);self.send_header('Content-Type','application/octet-stream');self.send_header('Content-Disposition','attachment; filename=logo.'+ext);self.send_header('Cache-Control','no-store');self.end_headers();self.wfile.write(base64.b64decode(data));return
+  if self.path!='/':return self.reply(404,{})
   esc=html.escape
   with db() as c:rows=c.execute('SELECT ref,code,created,status,body FROM orders ORDER BY created DESC').fetchall()
   cards=[]
   for ref,code,date,state,body in rows:
    d=json.loads(body)
-   lines=''.join('<li>'+esc(str(x['quantity'])+' × '+x['type']+' '+x['name']+' · '+x['variant']+' · '+x['finish']+' '+(x.get('caption') or ''))+'</li>' for x in d['lines'])
+   lines=''.join('<li>'+esc(str(x['quantity'])+' × '+x['type']+' '+x['name']+' · '+x['variant']+' · '+x['finish']+' '+(x.get('caption') or ''))+' '+('<a href="/lavorazione/'+esc(ref)+'/'+str(i)+'/scheda">Scheda grafica</a>' if x.get('design') else '')+' '+('<a href="/lavorazione/'+esc(ref)+'/'+str(i)+'/logo">Scarica logo</a>' if x.get('logoData') else '')+'</li>' for i,x in enumerate(d['lines']))
    opts=''.join('<option '+('selected' if st==state else '')+'>'+st+'</option>' for st in states)
    cards.append('<article><small>'+time.strftime('%d/%m/%Y %H:%M',time.localtime(date))+' · '+esc(code)+'</small><h2>'+esc(d['customer']['name'])+'</h2>'+esc(d['customer']['email'])+'<ul>'+lines+'</ul><p>Totale IVA inclusa '+euro(d['gross'])+' · Costo merce Makito '+euro(d['cost'])+' · Margine stimato '+euro(round(d['gross']/1.22)-d['cost'])+'</p><form method=post action=/status><input type=hidden name=ref value="'+esc(ref)+'"><select name=state>'+opts+'</select> <button>Aggiorna stato</button></form></article>')
   self.reply(200,'<!doctype html><html lang=it><meta name=viewport content="width=device-width,initial-scale=1"><title>Ordini demo · RAIA</title><style>body{background:#f7f4ef;color:#302726;font:16px system-ui;max-width:980px;margin:5vw auto;padding:16px}h1,h2,small{color:#773644}article{border-top:1px solid #cfc6bf;padding:20px 0}button,select{padding:8px}button{background:#773644;color:white;border:0}</style><h1>Ordini demo.</h1><p>'+str(len(rows))+' ordini · Incasso effettivo 0,00 €</p>'+''.join(cards),'text/html')
