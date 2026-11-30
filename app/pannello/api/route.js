@@ -1,5 +1,5 @@
 import {NextResponse} from 'next/server';
-import {archive,changeState,readOrder,validCode} from '@/lib/demo-office';
+import {changeState,readOrder,validCode} from '@/lib/demo-office';
 import {session,passwordOK,login,logout} from '@/lib/demo-auth';
 import {makitoDemoEnabled} from '@/lib/makito-demo';
 const deny=()=>new Response(null,{status:403});
@@ -15,7 +15,6 @@ export async function POST(req){
  if(!await session())return deny();
  if(action==='logout'){await logout();return back();}
  if(action==='status'){await changeState(f.get('code'),f.get('status'));return back();}
- if(action==='import'){const doc=JSON.parse(f.get('record'));if(!/^RAIA-[0-9A-F]{32}$/.test(doc.code))return deny();await archive(doc);return Response.json({ok:true});}
  return deny();
 }
 export async function GET(req){
