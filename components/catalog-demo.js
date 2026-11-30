@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useMemo,useRef,useState} from 'react';
+import {shippingFields} from '@/lib/order-shipping';
 import OrderLookup from './order-lookup';
 import starter from '@/lib/catalog-start.json';
 const firstPhotos=new Map(starter.items.map(p=>[String(p.id),p.image]));
@@ -109,7 +110,7 @@ export default function CatalogDemo(){
       [...cart,{id:crypto.randomUUID(),...artwork,variant,print,quantity:qty,name:selected.name,label:v.label,tiers:v.tiers}]);
     select(null);notify('');
   }
-  const [guest,setGuest]=useState({name:'',email:''});
+  const [guest,setGuest]=useState({name:'',email:'',shipping:{street:'',postcode:'',city:'',country:'Italia'}});
   async function submit(event){
     event.preventDefault();
     send(true);notify('');
@@ -176,7 +177,7 @@ export default function CatalogDemo(){
       </div></div></>:
       receipt?<><h2 id="product-heading">Ordine di test confermato.</h2><p>Conserva questo codice per la sezione «Trova il tuo ordine» <strong>{receipt.reference}</strong></p>{receipt.rows.map(r=><p key={r.id}>{r.quantity} × {r.label} · {prints[r.print].name}</p>)}</>:
       <><h2 id="product-heading">Il tuo carrello.</h2>{!cart.length?<p>Il carrello è vuoto.</p>:<><div className="catalog-demo__rows">{cart.map(row=><div key={row.id}><div><strong>{row.name}</strong><small>{row.label} · {prints[row.print].name}{row.caption && " · "+row.caption}{row.logo && " · "+row.logo.name}</small></div><span>{row.quantity} pz<br/>{unit(row.tiers,row.quantity,row.print)!=null ? euros(unit(row.tiers,row.quantity,row.print)*row.quantity) : "Su richiesta"}</span><button className="catalog-demo__remove" disabled={sending} onClick={()=>{update(cart.filter(r=>r!==row));reference.current='';}}>Rimuovi</button></div>)}</div>
-      <div className="checkout-taxes"><span>{count} pezzi · Imponibile <b>{known?euros(subtotal):"Da confermare"}</b></span><span>IVA 22% <b>{known?euros(Math.round(subtotal*.22)):"—"}</b></span><strong>Totale IVA inclusa <b>{known?euros(subtotal+Math.round(subtotal*.22)):"—"}</b></strong></div><form onSubmit={submit}><h3>Ordina come ospite</h3><label>Nome o azienda<input required maxLength={100} autoComplete="name" value={guest.name} onChange={e=>setGuest({...guest,name:e.target.value})}/></label><label>Email di contatto<input required type="email" autoComplete="email" maxLength={254} value={guest.email} onChange={e=>setGuest({...guest,email:e.target.value})}/></label><div className="makito-custom"><strong>Pagamento</strong><small>Ambiente di prova · nessun addebito</small></div><button type="submit" className="service-action" disabled={sending || !known}>{sending?'Invio in corso…':'Conferma ordine di test'}</button></form></>}</>}
+      <div className="checkout-taxes"><span>{count} pezzi · Imponibile <b>{known?euros(subtotal):"Da confermare"}</b></span><span>IVA 22% <b>{known?euros(Math.round(subtotal*.22)):"—"}</b></span><strong>Totale IVA inclusa <b>{known?euros(subtotal+Math.round(subtotal*.22)):"—"}</b></strong></div><form onSubmit={submit}><h3>Ordina come ospite</h3><label>Nome o azienda<input required maxLength={100} autoComplete="name" value={guest.name} onChange={e=>setGuest({...guest,name:e.target.value})}/></label><label>Email di contatto<input required type="email" autoComplete="email" maxLength={254} value={guest.email} onChange={e=>setGuest({...guest,email:e.target.value})}/></label><fieldset className="checkout-shipping"><legend>Indirizzo di spedizione</legend>{shippingFields.map(f=><label key={f.key}>{f.label}<input required autoComplete={"shipping "+f.autocomplete} maxLength={f.max} value={guest.shipping[f.key]} pattern={f.key==="postcode" && /^(italia|italy|it)$/i.test(guest.shipping.country.trim())?"[0-9]{5}":undefined} onChange={e=>setGuest({...guest,shipping:{...guest.shipping,[f.key]:e.target.value}})}/></label>)}</fieldset><div className="makito-custom"><strong>Pagamento</strong><small>Ambiente di prova · nessun addebito</small></div><button type="submit" className="service-action" disabled={sending || !known}>{sending?'Invio in corso…':'Conferma ordine di test'}</button></form></>}</>}
       <p role="status">{message}</p>
     </dialog>
   </section>;

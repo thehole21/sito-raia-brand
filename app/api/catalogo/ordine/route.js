@@ -1,3 +1,4 @@
+import {readShipping} from '@/lib/order-shipping';
 import {office} from '@/lib/demo-office';
 import {createHash} from 'node:crypto';
 import {makitoDemoEnabled} from '@/lib/makito-demo';
@@ -15,6 +16,8 @@ export async function POST(req){
   if(!/^RAIA-[A-F0-9]{12}$/.test(reference)||!Array.isArray(items)||!items.length||items.length>100||
     typeof customer?.name!=='string'||!customer.name.trim()||customer.name.length>100||
     typeof customer.email!=='string'||customer.email.length>254||!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(customer.email))return error('Verifica i dati del cliente e del carrello.',400);
+  const shipping=readShipping(customer.shipping);
+  if(!shipping)return error('Completa l’indirizzo di spedizione e verifica il CAP.',400);
   const hash=createHash('sha256').update(JSON.stringify([customer,items])).digest('hex');
   try{
     const [all,prices]=await Promise.all([products(),retailPrices()]);
@@ -42,7 +45,7 @@ export async function POST(req){
       lines.push({variant,quantity,name:p.name,type:p.type,finish:finishes[print],caption,design,logoData,amount,supplier});
     }
     const vat=Math.round(net*.22),gross=net+vat;
-    const result=await office('save',{reference,hash,customer:{name:customer.name.trim(),email:customer.email},lines,net,vat,gross,cost});
+    const result=await office('save',{reference,hash,customer:{name:customer.name.trim(),email:customer.email,shipping},lines,net,vat,gross,cost});
     if(!result.ok)return error('Archivio demo temporaneamente indisponibile.',503);
     return Response.json(await result.json(),{headers:{'Cache-Control':'no-store'}});
   }catch{return error('Registrazione temporaneamente indisponibile. Puoi riprovare con lo stesso carrello.',503);}
