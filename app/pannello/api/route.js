@@ -1,5 +1,5 @@
 import {NextResponse} from 'next/server';
-import {changeState,readOrder,validCode} from '@/lib/demo-office';
+import {changeState,deleteOrder,readOrder,validCode} from '@/lib/demo-office';
 import {session,passwordOK,login,logout} from '@/lib/demo-auth';
 import {makitoDemoEnabled} from '@/lib/makito-demo';
 const deny=()=>new Response(null,{status:403});
@@ -14,6 +14,12 @@ export async function POST(req){
  }
  if(!await session())return deny();
  if(action==='logout'){await logout();return back();}
+ if(action==='delete'){
+   const code=f.get('code');
+   if(!validCode(code)||f.get('confirm')!=='yes')return deny();
+   await deleteOrder(code);
+   return back();
+ }
  if(action==='status'){await changeState(f.get('code'),f.get('status'));return back();}
  return deny();
 }
