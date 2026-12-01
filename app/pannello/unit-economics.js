@@ -17,7 +17,7 @@ function breakdown(order){
     const net=netToHere-previousNet,gross=grossToHere-previousGross;
     previousNet=netToHere;previousGross=grossToHere;
     const margin=net-line.supplier;
-    const printing=fee[line.finish];
+    const printing=line.printFee??fee[line.finish];
     return {line,net,gross,margin,printing:legacy?printing/1.22:printing};
   });
 }

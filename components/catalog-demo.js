@@ -10,15 +10,15 @@ const euros = cents => (cents/100).toLocaleString('it-IT',{style:'currency',curr
 const prints=[{name:'Articolo neutro',fee:0},{name:'Solo scritta',fee:100},{name:'Solo logo',fee:200},{name:'Scritta e logo',fee:250}];
 const fonts=['Arial','Verdana','Georgia','Tahoma','Trebuchet MS','Times New Roman','Courier New','Impact','Palatino Linotype','Segoe UI'];
 const initial={text:{x:50,y:55,size:7,angle:0,font:'Arial',bold:false,italic:false},logo:{x:50,y:40,size:24,angle:0}};
-function gross(net,print=0){return net+prints[print].fee;}
-function unit(tiers,qty,print=0){
+
+function unit(tiers,qty,print=0,fees){
   const net=tiers?.findLast(t=>t.min<=qty)?.cents;
-  return net == null ? null : gross(net,print);
+  return net == null ? null : net+(fees?.[print]??prints[print].fee);
 }
 function from(product) {
-  return product.floor!=null ? 'Da '+euros(gross(product.floor))+' / pz + IVA' : 'Prezzo su richiesta';
+  return product.floor!=null ? 'Da '+euros(product.floor)+' / pz + IVA' : 'Prezzo su richiesta';
 }
-export default function CatalogDemo(){
+export default function CatalogDemo({initialItems}){
   const [query,search]=useState(''), [group,filter]=useState(''), [page,paginate]=useState(1);
   const [index,show]=useState(null), [error,fail]=useState(''), [retry,refresh]=useState(0);
   const [selected,select]=useState(null), [variant,choose]=useState(''), [qty,quantity]=useState(1);
@@ -74,9 +74,9 @@ export default function CatalogDemo(){
   },[retry]);
   const hits=useMemo(()=>{
     const term=query.trim().toLocaleLowerCase('it');
-    return (index?.items || starter.items).filter(p=>(!group||p.category===group)&&p.search.includes(term))||[];
-  },[index,group,query]);
-  const data={items:hits.slice((page-1)*12,page*12),total:!index&&!query&&!group?starter.total:hits.length,pages:Math.ceil(hits.length/12),categories:index?.groups};
+    return (index?.items || initialItems).filter(p=>(!group||p.category===group)&&p.search.includes(term))||[];
+  },[index,group,query,initialItems]);
+  const data={items:hits.slice((page-1)*12,page*12),total:hits.length,pages:Math.ceil(hits.length/12),categories:index?.groups};
   const details=useRef(new Map()),active=useRef(0);
   async function open(p){
     const sequence=++active.current;
@@ -107,7 +107,7 @@ export default function CatalogDemo(){
     }
     reference.current='';
     update(old?cart.map(row=>row===old?{...row,quantity:row.quantity+qty}:row):
-      [...cart,{id:crypto.randomUUID(),...artwork,variant,print,quantity:qty,name:selected.name,label:v.label,tiers:v.tiers}]);
+      [...cart,{id:crypto.randomUUID(),...artwork,variant,print,quantity:qty,name:selected.name,label:v.label,tiers:v.tiers,fees:selected.fees}]);
     select(null);notify('');
   }
   const [guest,setGuest]=useState({name:'',email:'',shipping:{street:'',postcode:'',city:'',country:'Italia'}});
@@ -123,7 +123,7 @@ export default function CatalogDemo(){
           const blob=await (await fetch(row.logo.url)).blob();
           logoData=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);});
         }
-        items.push({variant:row.variant,quantity:row.quantity,print:row.print,caption:row.caption||'',design:row.design,logoData});
+        items.push({expected:unit(row.tiers,row.quantity,row.print,row.fees),variant:row.variant,quantity:row.quantity,print:row.print,caption:row.caption||'',design:row.design,logoData});
       }
       const payload=JSON.stringify({reference:reference.current,customer:guest,items});
       if(new Blob([payload]).size>4000000)throw Error('Riduci il peso complessivo dei loghi prima di inviare.');
@@ -135,9 +135,9 @@ export default function CatalogDemo(){
     finally {send(false);}
   }
   const image=selected?.variants.find(v=>v.code===variant)?.image || selected?.image;
-  const price = unit(selected?.variants.find(v=>v.code===variant)?.tiers,qty,print);
-  const known = cart.every(r=>unit(r.tiers,r.quantity,r.print)!=null);
-  const subtotal = cart.reduce((sum,r)=>sum+(unit(r.tiers,r.quantity,r.print)||0)*r.quantity,0);
+  const price = unit(selected?.variants.find(v=>v.code===variant)?.tiers,qty,print,selected?.fees);
+  const known = cart.every(r=>unit(r.tiers,r.quantity,r.print,r.fees)!=null);
+  const subtotal = cart.reduce((sum,r)=>sum+(unit(r.tiers,r.quantity,r.print,r.fees)||0)*r.quantity,0);
   return <section className="catalog-demo shell">
     <div className="catalog-demo__ribbon"><span><i/> Ambiente di test Makito</span><span>Prezzi IVA esclusa · Ordini di test</span></div>
     <header className="catalog-demo__opening"><div><span className="catalog-demo__eyebrow">CATALOGO AZIENDALE</span><div className="page-opening catalog-title"><h1>Il tuo brand,<br/><em>ogni giorno.</em></h1></div></div>
@@ -163,20 +163,20 @@ export default function CatalogDemo(){
       </figure><div className="product-fields">
       {!editing?<><label>Variante<select value={variant} onChange={e=>choose(e.target.value)}>{selected.variants.map(v=><option key={v.code} value={v.code}>{v.label} · {v.ref}</option>)}</select></label>
       <label>Quantità<input type="number" min="1" max="99999" value={qty} onChange={e=>quantity(e.target.value===''?'':Number(e.target.value))}/></label></>:
-      <><div className="layer-switch print-modes" role="group" aria-label="Tipo di personalizzazione">{['Scritta','Logo','Scritta + logo'].map((title,i)=><button key={title} aria-pressed={mode===i+1} onClick={()=>{setMode(i+1);setLayer(i===1?'logo':'text');notify('');}}>{title}<small>+{euros(prints[i+1].fee)}</small></button>)}</div>
+      <><div className="layer-switch print-modes" role="group" aria-label="Tipo di personalizzazione">{['Scritta','Logo','Scritta + logo'].map((title,i)=><button key={title} aria-pressed={mode===i+1} onClick={()=>{setMode(i+1);setLayer(i===1?'logo':'text');notify('');}}>{title}<small>+{euros(selected.fees?.[i+1]??prints[i+1].fee)}</small></button>)}</div>
       {mode===3 && <div className="layer-switch edit-layer" role="group" aria-label="Elemento da modificare">{[['text','Scritta'],['logo','Logo']].map(([key,title])=><button key={key} aria-pressed={layer===key} onClick={()=>setLayer(key)}>Modifica {title.toLowerCase()}</button>)}</div>}
       {layer==='text'?<><label>Scritta<input value={caption} maxLength={32} placeholder="Il tuo testo" onChange={e=>setCaption(e.target.value)}/></label>
       <div className="type-tools"><select aria-label="Carattere" value={design.text.font} onChange={e=>alter('text',{font:e.target.value})}>{fonts.map(f=><option key={f}>{f}</option>)}</select>{[['bold','Grassetto','B'],['italic','Corsivo','I']].map(([key,label,icon])=><button key={key} aria-label={label} aria-pressed={design.text[key]} onClick={()=>alter('text',{[key]:!design.text[key]})}>{icon}</button>)}</div></>:
       <><label>Logo · PNG, JPG o WebP<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{upload(e.target.files[0]);e.target.value='';}}/></label>{logo && <button className="product-back" onClick={()=>setLogo(null)}>Rimuovi logo</button>}</>}
       <div className="scale-tools"><label>Dimensione<input type="range" min={layer==='text'?2:5} max={layer==='text'?18:80} value={design[layer].size} onChange={e=>alter(layer,{size:Number(e.target.value)})}/></label>
       <label>Rotazione · {design[layer].angle}°<input type="range" min="-180" max="180" value={design[layer].angle} onChange={e=>alter(layer,{angle:Number(e.target.value)})}/></label></div>
-      <small>{prints[print].name} · +{euros(prints[print].fee)} / pz</small></>}
+      <small>{prints[print].name} · +{euros(selected.fees?.[print]??prints[print].fee)} / pz</small></>}
       <strong className="product-total">{price!=null ? euros(price)+" / pz · "+euros(price*qty)+" totali" : "Prezzo su richiesta"} <small>+ IVA</small></strong>
       <div className="makito-actions"><button className="service-action" disabled={!variant || !Number.isInteger(qty) || qty<1 || qty>99999 || incomplete} onClick={add}>Aggiungi al carrello</button>
       {!editing && <button className="service-action" disabled={!variant || !Number.isInteger(qty) || qty<1 || qty>99999} onClick={()=>setEditing(true)}>Personalizza</button>}</div>
       </div></div></>:
       receipt?<><h2 id="product-heading">Ordine di test confermato.</h2><p>Conserva questo codice per la sezione «Trova il tuo ordine» <strong>{receipt.reference}</strong></p>{receipt.rows.map(r=><p key={r.id}>{r.quantity} × {r.label} · {prints[r.print].name}</p>)}</>:
-      <><h2 id="product-heading">Il tuo carrello.</h2>{!cart.length?<p>Il carrello è vuoto.</p>:<><div className="catalog-demo__rows">{cart.map(row=><div key={row.id}><div><strong>{row.name}</strong><small>{row.label} · {prints[row.print].name}{row.caption && " · "+row.caption}{row.logo && " · "+row.logo.name}</small></div><span>{row.quantity} pz<br/>{unit(row.tiers,row.quantity,row.print)!=null ? euros(unit(row.tiers,row.quantity,row.print)*row.quantity) : "Su richiesta"}</span><button className="catalog-demo__remove" disabled={sending} onClick={()=>{update(cart.filter(r=>r!==row));reference.current='';}}>Rimuovi</button></div>)}</div>
+      <><h2 id="product-heading">Il tuo carrello.</h2>{!cart.length?<p>Il carrello è vuoto.</p>:<><div className="catalog-demo__rows">{cart.map(row=><div key={row.id}><div><strong>{row.name}</strong><small>{row.label} · {prints[row.print].name}{row.caption && " · "+row.caption}{row.logo && " · "+row.logo.name}</small></div><span>{row.quantity} pz<br/>{unit(row.tiers,row.quantity,row.print,row.fees)!=null ? euros(unit(row.tiers,row.quantity,row.print,row.fees)*row.quantity) : "Su richiesta"}</span><button className="catalog-demo__remove" disabled={sending} onClick={()=>{update(cart.filter(r=>r!==row));reference.current='';}}>Rimuovi</button></div>)}</div>
       <div className="checkout-taxes"><span>{count} pezzi · Imponibile <b>{known?euros(subtotal):"Da confermare"}</b></span><span>IVA 22% <b>{known?euros(Math.round(subtotal*.22)):"—"}</b></span><strong>Totale IVA inclusa <b>{known?euros(subtotal+Math.round(subtotal*.22)):"—"}</b></strong></div><form onSubmit={submit}><h3>Ordina come ospite</h3><label>Nome o azienda<input required maxLength={100} autoComplete="name" value={guest.name} onChange={e=>setGuest({...guest,name:e.target.value})}/></label><label>Email di contatto<input required type="email" autoComplete="email" maxLength={254} value={guest.email} onChange={e=>setGuest({...guest,email:e.target.value})}/></label><fieldset className="checkout-shipping"><legend>Indirizzo di spedizione</legend>{shippingFields.map(f=><label key={f.key}>{f.label}<input required autoComplete={"shipping "+f.autocomplete} maxLength={f.max} value={guest.shipping[f.key]} pattern={f.key==="postcode" && /^(italia|italy|it)$/i.test(guest.shipping.country.trim())?"[0-9]{5}":undefined} onChange={e=>setGuest({...guest,shipping:{...guest.shipping,[f.key]:e.target.value}})}/></label>)}</fieldset><div className="makito-custom"><strong>Pagamento</strong><small>Ambiente di prova · nessun addebito</small></div><button type="submit" className="service-action" disabled={sending || !known}>{sending?'Invio in corso…':'Conferma ordine di test'}</button></form></>}</>}
       <p role="status">{message}</p>
     </dialog>

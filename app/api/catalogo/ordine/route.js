@@ -1,3 +1,5 @@
+import {settings,visible} from '@/lib/catalog-policy';
+import {finishesFor} from '@/lib/print-rates';
 import {readShipping} from '@/lib/order-shipping';
 import {office} from '@/lib/demo-office';
 import {createHash} from 'node:crypto';
@@ -20,7 +22,7 @@ export async function POST(req){
   if(!shipping)return error('Completa l’indirizzo di spedizione e verifica il CAP.',400);
   const hash=createHash('sha256').update(JSON.stringify([customer,items])).digest('hex');
   try{
-    const [all,prices]=await Promise.all([products(),retailPrices()]);
+    const [all,prices,policy]=await Promise.all([products(),retailPrices(),settings()]);
     const variants=new Map();
     for(const p of all)for(const v of p.variants||[])variants.set(material(p,v),p);
     const quantities=new Map(),lines=[];
@@ -32,17 +34,21 @@ export async function POST(req){
         typeof caption!=='string'||caption.length>32||Boolean(caption.trim())!==Boolean(print&1)||
         Boolean(logoData)!==Boolean(print&2)||(logoData && !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(logoData))||
         JSON.stringify(design??{}).length>1200)return error('Riga ordine non valida.',400);
+      if(!visible(policy,p))return error('Articolo ritirato dal catalogo. Aggiorna il carrello.',409);
       const key=prices.has(variant)?variant:String(p.ref);
       const tier=prices.get(key)?.findLast(t=>t.min<=quantity);
       const base=purchaseCost(key,tier?.min);
       if(!tier||base==null)return error('Prezzo non disponibile per questa quantità.',409);
-      const amount=(tier.cents+[0,100,200,250][print])*quantity;
+      const rate=print?finishesFor(policy,String(p.ref))[print-1]:{fee:0,cost:0};
+      const unitNet=(policy.fixed[String(p.ref)]??tier.cents)+rate.fee;
+      if(line.expected!==unitNet)return error('Prezzo aggiornato. Ricarica il catalogo e seleziona nuovamente l’articolo.',409);
+      const amount=unitNet*quantity;
       const supplier=Math.round(base*quantity*100);
       net+=amount;cost+=supplier;
       const sum=(quantities.get(variant)||0)+quantity;
       if(sum>99999)return error('Quantità eccessiva.',400);
       quantities.set(variant,sum);
-      lines.push({variant,quantity,name:p.name,type:p.type,finish:finishes[print],caption,design,logoData,amount,supplier});
+      lines.push({variant,quantity,name:p.name,type:p.type,finish:finishes[print],printFee:rate.fee,printCost:rate.cost,caption,design,logoData,amount,supplier});
     }
     const vat=Math.round(net*.22),gross=net+vat;
     const result=await office('save',{reference,hash,customer:{name:customer.name.trim(),email:customer.email,shipping},lines,net,vat,gross,cost});
