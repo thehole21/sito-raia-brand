@@ -7,3 +7,28 @@
 .unit-scroll{overflow:auto;max-width:100%;margin:12px 0}.unit-scroll table{border-collapse:collapse;font-size:13px;width:100%}.unit-scroll td,.unit-scroll th{text-align:right;white-space:nowrap;padding:9px 12px;border-bottom:1px solid var(--line)}.unit-scroll thead{background:var(--soft)}.unit-scroll :is(th,td):first-child{text-align:left}.unit-scroll small,.mgr-items small,.category-card small{display:block}
 .manager p[role=status]:empty{display:none}.manager-filter,.mgr-editor,.mgr-finish{background:var(--soft);border-radius:14px;padding:16px;margin:16px 0}.manager .mgr-editor{scroll-margin-top:100px}.mgr-editor>label{margin-top:12px;max-width:520px}.mgr-editor>small{display:block;margin:10px 0}.mgr-finish{border:1px solid var(--line)}.mgr-finish>div{display:grid;grid-template-columns:1fr 1fr 1fr 1.2fr;align-items:end;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.mgr-finish summary{font-weight:650}.mgr-items article,.manager .mgr-check,.manager .category-card{display:flex;align-items:center;gap:12px}.mgr-items article{border-top:1px solid var(--line);justify-content:space-between;padding:12px 0}.mgr-items label{min-width:0;overflow-wrap:anywhere}.mgr-items button{flex:none}.office-shell input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:var(--wine)}.manager .category-card{cursor:pointer;justify-content:space-between;border:1px solid var(--line);padding:14px;border-radius:12px}.category-card:has(:checked){background:#faf6f7}.category-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}.office-entry{display:grid;grid-template-columns:1fr 1fr;align-items:center;max-width:780px}.office-entry label{margin:16px 0}.office-entry em{color:var(--wine)}
 @media(max-width:680px){.office-shell{width:96%;padding:14px;border-radius:18px}.office-entry,.ops-analysis,.manager-filter{grid-template-columns:1fr}.office-order>summary,.mgr-finish>div{grid-template-columns:repeat(2,minmax(0,1fr))}.office-switch,.manager-tabs{width:100%}.office-switch button,.manager-tabs button{flex:1;padding:7px;font-size:13px}.mgr-finish small{white-space:normal}.manager,.unit-economics{padding:12px}.office-switch svg{display:none}.mgr-items article{flex-wrap:wrap}.ops-stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}}
+/* Compact workspace and responsive price controls */
+.office-shell.backoffice{width:min(1440px,96%);padding:clamp(12px,1.8vw,26px);margin:16px auto 28px}
+.backoffice .office-top{padding-bottom:10px}
+.backoffice .office-switch{margin:10px 0}
+.mgr-workspace h1{font-size:clamp(26px,3vw,36px);margin:12px 0}
+.backoffice :is(.ops-lane,.unit-economics,.ops-analysis){margin:10px 0}
+.backoffice :is(.ops-lane,.ops-stats article,.ops-counts a,.ops-analysis>div,.manager,.unit-economics){padding:clamp(10px,1.2vw,16px)}
+.ops-counts,.ops-stats,.office-order dl,.category-grid{gap:7px}
+.ops-stats article{gap:5px}
+.backoffice .catalog-toolbar{flex-direction:row-reverse;flex-wrap:wrap}
+.catalog-toolbar .manager-tabs{margin:0;width:auto}
+.manager-filter,.mgr-finish,.mgr-editor{padding:10px 12px;margin:9px 0}
+.manager-filter{gap:10px}
+.manager p{margin:8px 0}
+.mgr-items article{padding:5px 0}
+.manager .category-card{padding:9px 12px}
+.manager footer{margin-top:8px}
+.mgr-editor{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:7px 12px}
+.mgr-editor>label{margin:0;max-width:none}
+.mgr-editor>:is(header,p,.unit-scroll,small,.mgr-finish){grid-column:1/-1}
+.mgr-editor>.unit-scroll,.mgr-editor>small,.mgr-editor>p{margin:0}
+.mgr-editor>button{justify-self:start}
+.mgr-editor .unit-scroll :is(td,th){padding:6px 9px}
+@media(min-width:1000px){.mgr-editor>p{grid-row:3}.backoffice .office-top{min-height:44px}.backoffice .office-switch{margin:-42px auto 16px}.ops-counts{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}}
+@media(max-width:680px){.backoffice .catalog-toolbar{align-items:flex-start}.catalog-toolbar .manager-tabs{order:-1}.catalog-toolbar .manager-tabs button{font-size:12px;padding-inline:6px}.mgr-editor{grid-template-columns:minmax(0,1fr)}}

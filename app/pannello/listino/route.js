@@ -5,11 +5,21 @@ import {retailPrices,purchaseCost} from '@/lib/makito-prices';
 import {settings,savePolicy} from '@/lib/catalog-policy';
 const reply=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}});
 export const maxDuration=60;
+let summaryRequest;
+let expiresAt=0;
+function catalogSummary(){
+ if(!summaryRequest||Date.now()>=expiresAt){
+   expiresAt=Date.now()+60000;
+   summaryRequest=products().then(all=>all.map(p=>({id:String(p.ref),ref:p.web_reference,name:p.name,type:p.type,category:category(p)}))).catch(error=>{summaryRequest=null;throw error;});
+ }
+ return summaryRequest;
+}
 export async function GET(req){
  if(!makitoDemoEnabled()||!await session())return reply({},403);
- const [all,policy]=await Promise.all([products(),settings()]);
+
  const id=new URL(req.url).searchParams.get('id');
- if(!id)return reply({policy,items:all.map(p=>({id:String(p.ref),ref:p.web_reference,name:p.name,type:p.type,category:category(p)}))});
+ if(!id){const [items,policy]=await Promise.all([catalogSummary(),settings()]);return reply({items,policy});}
+ const all=await products();
  const p=all.find(p=>String(p.ref)===id);if(!p)return reply({},404);
  const prices=await retailPrices();
  return reply({variants:(p.variants||[]).map(v=>{
