@@ -46,3 +46,65 @@ body:has(.site-header[data-christmas-preview]) .christmas-greeting {
   }
 }
 
+.christmas-greeting > span,
+.christmas-snow-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.christmas-snow-control,
+.christmas-snow { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .christmas-snow-control {
+    display: inline-flex;
+    min-height: 28px;
+    padding-inline-start: 9px;
+    border-inline-start: 1px solid #e8cb9870;
+    cursor: pointer;
+  }
+
+  .christmas-snow-control input {
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    accent-color: #e8cb98;
+  }
+
+  .christmas-snow-control:focus-within {
+    outline: 1px solid currentColor;
+    outline-offset: 3px;
+  }
+
+  .film-hero:has(.christmas-snow-control input:checked) .christmas-snow {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: block;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .christmas-snow i {
+    position: absolute;
+    top: -8px;
+    left: var(--flake-position);
+    width: var(--flake-size);
+    height: var(--flake-size);
+    border-radius: 50%;
+    background: #fff7eb;
+    animation: christmas-fall var(--flake-duration) var(--flake-offset) linear infinite;
+  }
+
+  @keyframes christmas-fall {
+    0% { opacity: 0; transform: translate3d(0, 0, 0); }
+    15%, 80% { opacity: .63; }
+    100% { opacity: 0; transform: translate3d(24px, 100dvh, 0); }
+  }
+}
+
+@media (max-width: 560px) {
+  .christmas-greeting { padding-block: 4px; }
+  .christmas-snow i:nth-child(even) { display: none; }
+}
