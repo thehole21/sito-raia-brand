@@ -21,10 +21,10 @@ body:has(.site-header[data-christmas-preview]) #main-content .page-opening .litt
 
 .christmas-snow { display:none }
 @media (prefers-reduced-motion:no-preference) {
-  .film-hero .christmas-snow {
-    position: absolute;
+  .christmas-snow {
+    position: fixed;
     inset: 0;
-    z-index: 1;
+    z-index: 8;
     display: block;
     overflow: hidden;
     pointer-events: none;
@@ -37,7 +37,8 @@ body:has(.site-header[data-christmas-preview]) #main-content .page-opening .litt
     width: var(--flake-size);
     height: var(--flake-size);
     border-radius: 50%;
-    background: #fff7eb;
+    background: #fffdf7;
+    box-shadow: 0 0 1px 1px #ad977c55;
     animation: christmas-fall var(--flake-duration) var(--flake-offset) linear infinite;
   }
 
@@ -59,3 +60,21 @@ body:has(.site-header[data-christmas-preview]) #main-content .page-opening .litt
 .winter-visitor svg{display:block;width:100%;height:100%;overflow:visible}.winter-visitor .arm{transform-origin:35px 36px}
 @media(prefers-reduced-motion:no-preference){.winter-visitor{animation:visitor-arrive .8s ease-out both}.winter-visitor:is(:hover,:focus-visible) .arm,.winter-visitor .wave{animation:visitor-wave .75s ease-in-out 2}@keyframes visitor-arrive{0%{opacity:0;transform:translateY(-8px) rotate(-12deg)}65%{transform:rotate(5deg)}100%{opacity:1;transform:rotate(0)}}@keyframes visitor-wave{25%,75%{transform:rotate(-25deg)}50%{transform:rotate(8deg)}}}
 @media(max-width:600px){.winter-visitor{width:37px;height:42px;right:12px}}
+@media (prefers-reduced-motion: no-preference) {
+  .site-header[data-christmas-preview] .header-links a { position: relative; }
+  .site-header[data-christmas-preview] .header-links a:is(:hover,:focus-visible)::before {
+    content: '✦'; position: absolute; top: -12px; left: 50%; color: #a27a40;
+    font-size: 11px; pointer-events: none; animation: raia-star .45s ease-out both;
+  }
+  body:has(.site-header[data-christmas-preview]) .page-opening__eyebrow .little-dot {
+    border-radius: 0;
+    clip-path: polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);
+    animation: raia-glint 1.4s ease-in-out 2;
+  }
+  body:has(.site-header[data-christmas-preview]) #main-content :is([role=tab],.service-action):is(:hover,:focus-visible) svg {
+    animation: raia-nod .48s ease-out;
+  }
+  @keyframes raia-star { from { opacity:0; transform:translateY(4px) scale(.5) rotate(-35deg) } }
+  @keyframes raia-glint { 50% { transform:rotate(45deg) scale(1.35) } }
+  @keyframes raia-nod { 45% { transform:translateY(-2px) rotate(10deg) } }
+}

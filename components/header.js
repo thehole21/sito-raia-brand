@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, Menu, X } from 'lucide-react';
 import SocialLinks from '@/components/social-links';
+import WinterSnow from './winter-snow';
 import BrandLogo from '@/components/brand-logo';
 import { NAV } from '@/lib/content';
 
@@ -76,6 +77,7 @@ export default function Header({ showCatalog = false, christmasPreview = false }
           <svg viewBox="0 0 52 60" fill="none" aria-hidden="true"><path d="M25 0v12" stroke="#ad8b59"/><g stroke="#c5b99e" fill="#fffaf0"><ellipse cx="25" cy="43" rx="14" ry="13"/><circle cx="25" cy="25" r="10"/></g><path d="M14 20l22-2-2-3-3 1-2-8-11 2 1 8zM17 32q8 4 16-1l1 4-5 2 4 8-5 2-4-10-8-2z" fill="#793549"/><g fill="#382f31"><circle cx="23" cy="24" r="1.2"/><circle cx="29" cy="23" r="1.2"/><circle cx="24" cy="42" r="1.2"/><circle cx="24" cy="48" r="1.2"/></g><path d="m26 26 7 1-7 2" fill="#b9864b"/><g stroke="#745c48" strokeWidth="1.8" strokeLinecap="round"><path d="m13 40-7-5-3 1"/><path key={wave} className={'arm '+(wave?'wave':'')} d="m35 36 8-7 2-6m-2 6 6-1"/></g></svg>
         </button>}
       </header>
+      {festive && <WinterSnow />}
 
       <div className={`mobile-nav-backdrop ${open ? 'is-open' : ''}`} onClick={() => setOpen(false)} aria-hidden="true" />
       <nav
@@ -102,4 +104,3 @@ export default function Header({ showCatalog = false, christmasPreview = false }
     </>
   );
 }
-
