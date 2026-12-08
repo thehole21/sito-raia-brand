@@ -1,3 +1,4 @@
+import ChristmasCard from '@/components/christmas-card';
 import SeoBreadcrumbs from '@/components/seo-breadcrumbs';
 import LocationMap from '@/components/location-map';
 import { pageMetadata } from '@/lib/seo';
@@ -14,7 +15,7 @@ const EMBED_URL = "https://www.google.com/maps?q=Via%20Bruno%20Pontecorvo%2046%2
 export default function ContattiPage() {
   return (
     <div className="contact-page">
-      <SeoBreadcrumbs route="/contatti"/><section className="page-opening shell" aria-labelledby="contacts-title">
+      <SeoBreadcrumbs route="/contatti"/><section className="page-opening shell" aria-labelledby="contacts-title"><ChristmasCard design="stars"/>
         <div className="page-opening__eyebrow">
           <span className="little-dot" aria-hidden="true" /> CONTATTI
         </div>

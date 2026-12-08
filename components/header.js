@@ -73,8 +73,9 @@ export default function Header({ showCatalog = false, christmasPreview = false }
             </button>
           </div>
         </div>
-        {festive && <button key={pathname} type="button" className="winter-visitor" aria-label="Fai salutare il pupazzo di neve" onClick={()=>setWave(n=>n+1)}>
+        {festive && <button key={pathname} type="button" className="winter-visitor" aria-label="Fai lanciare la neve al pupazzo" onClick={()=>setWave(n=>n+1)}>
           <svg viewBox="0 0 52 60" fill="none" aria-hidden="true"><path d="M25 0v12" stroke="#ad8b59"/><g stroke="#c5b99e" fill="#fffaf0"><ellipse cx="25" cy="43" rx="14" ry="13"/><circle cx="25" cy="25" r="10"/></g><path d="M14 20l22-2-2-3-3 1-2-8-11 2 1 8zM17 32q8 4 16-1l1 4-5 2 4 8-5 2-4-10-8-2z" fill="#793549"/><g fill="#382f31"><circle cx="23" cy="24" r="1.2"/><circle cx="29" cy="23" r="1.2"/><circle cx="24" cy="42" r="1.2"/><circle cx="24" cy="48" r="1.2"/></g><path d="m26 26 7 1-7 2" fill="#b9864b"/><g stroke="#745c48" strokeWidth="1.8" strokeLinecap="round"><path d="m13 40-7-5-3 1"/><path key={wave} className={'arm '+(wave?'wave':'')} d="m35 36 8-7 2-6m-2 6 6-1"/></g></svg>
+          {wave > 0 && <span className="snow-volley" key={wave} aria-hidden="true">{Array.from({length:9},(_,i)=><i key={i} style={{"--dx":(-95+i*15)+"px","--dy":(38+Math.abs(4-i)*12)+"px","--delay":(i%3)*45+"ms"}}/>)}</span>}
         </button>}
       </header>
       {festive && <WinterSnow />}
