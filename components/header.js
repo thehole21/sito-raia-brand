@@ -8,9 +8,11 @@ import SocialLinks from '@/components/social-links';
 import BrandLogo from '@/components/brand-logo';
 import { NAV } from '@/lib/content';
 
-export default function Header({ showCatalog = false }) {
+export default function Header({ showCatalog = false, christmasPreview = false }) {
   const navigation = showCatalog ? [...NAV.slice(0, -1), { label: "Servizi web", href: "/servizi-web" }, { label: "Catalogo demo", href: "/catalogo" }, NAV[NAV.length - 1]] : NAV;
   const pathname = usePathname();
+  const festive = christmasPreview && (NAV.some(({ href }) => href === pathname) ||
+    ['/preventivo', '/privacy', '/cookie-policy'].includes(pathname) || pathname.startsWith('/servizi/'));
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const sectionPath = pathname === '/preventivo' ? '/contatti' : pathname.startsWith('/servizi/') ? '/servizi' : pathname;
@@ -40,6 +42,7 @@ export default function Header({ showCatalog = false }) {
     <>
       <header className={`site-header ${showCatalog ? 'site-header--preview' : ''} ${scrolled ? 'site-header--scrolled' : ''} ${open ? 'site-header--open' : ''}`}
         style={{ '--section-step': Math.max(0, sectionIndex), '--section-count': navigation.length }}
+        data-christmas-preview={festive || undefined}
         data-section-active={sectionIndex >= 0}>
         <div className="shell site-header__inner">
           <BrandLogo onClick={() => setOpen(false)} />

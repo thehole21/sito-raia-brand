@@ -4,6 +4,7 @@ import { INDEXABLE, SITE_URL } from '@/lib/seo';
 import { businessStructuredData } from '@/lib/structured-data';
 import './brand.css';
 import './internal-pages.css';
+import './christmas-preview.css';
 import Header from '@/components/header';
 import Footer from '@/components/footer';
 import ScrollReveal from '@/components/scroll-reveal';
@@ -21,12 +22,13 @@ export const metadata = {
 };
 
 export default function RootLayout({ children }) {
+  const christmasPreview = ['preview', 'production'].includes(process.env.VERCEL_ENV);
   return (
     <html lang="it">
       <body>
         <a href="#main-content" className="skip-link">Vai al contenuto</a>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(businessStructuredData).replace(/</g, '\\u003c') }} />
-        <Header showCatalog={makitoDemoEnabled()} />
+        <Header showCatalog={makitoDemoEnabled()} christmasPreview={christmasPreview} />
         <BrandIntro />
         <ScrollReveal />
         <main id="main-content">{children}</main>

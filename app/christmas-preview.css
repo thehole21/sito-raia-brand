@@ -1,0 +1,48 @@
+.christmas-greeting { display: none; }
+
+.site-header[data-christmas-preview] {
+  background: #faf4e9;
+  border-bottom-color: #e2d3bb;
+}
+
+body:has(.site-header[data-christmas-preview]) {
+  background: #fbf7f0;
+}
+
+body:has(.site-header[data-christmas-preview]) .footer {
+  background: #231b1c;
+  border-top-color: #ad8d58;
+}
+
+body:has(.site-header[data-christmas-preview]) #main-content .page-opening .little-dot {
+  background-color: #a17b43;
+  border-color: #a17b43;
+}
+
+body:has(.site-header[data-christmas-preview]) .christmas-greeting {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: clamp(14px, 3.5vh, 32px);
+  inset-inline-end: max(4vw, calc((100% - 1320px) / 2));
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  padding: 7px 12px;
+  border: 1px solid #e8cb9870;
+  color: #ffe6bf;
+  background: #2e2222ed;
+  font-size: .78rem;
+  font-weight: 600;
+  letter-spacing: .025em;
+}
+
+.christmas-greeting svg { flex: 0 0 auto; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .christmas-greeting { animation: christmas-appear 420ms ease-out both; }
+  @keyframes christmas-appear {
+    from { opacity: 0; transform: translateY(-4px); }
+  }
+}
+

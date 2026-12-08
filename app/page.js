@@ -1,7 +1,7 @@
 import { pageMetadata } from '@/lib/seo';
 export const metadata = pageMetadata('/');
 import Link from 'next/link';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Snowflake } from 'lucide-react';
 import HomeVideo from '@/components/home-video';
 import ClientsMarquee from '@/components/clients-marquee';
 import ValuesStrip from '@/components/values-strip';
@@ -12,6 +12,9 @@ export default function HomePage() {
       <section className="film-hero film-hero--v9" aria-labelledby="film-hero-title">
         <HomeVideo />
         <div className="film-hero__shade" aria-hidden="true" />
+        <p className="christmas-greeting">
+          <Snowflake size={17} strokeWidth={1.5} aria-hidden="true" /> Buone feste da RAIA
+        </p>
         <div className="shell film-hero__content">
           <p className="film-hero__overline">SERVIZI DI STAMPA E COMUNICAZIONE</p>
           <h1 id="film-hero-title" className="film-hero__headline">
