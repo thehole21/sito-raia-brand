@@ -108,3 +108,63 @@ body:has(.site-header[data-christmas-preview]) .christmas-greeting {
   .christmas-greeting { padding-block: 4px; }
   .christmas-snow i:nth-child(even) { display: none; }
 }
+
+/* The seasonal print sits in the free space between the title and its copy. */
+body:has(.site-header[data-christmas-preview]) #main-content :is(.page-opening, .legal-page__opening, .home-services-summary) {
+  position: relative;
+  isolation: isolate;
+  box-shadow: inset 0 -1px #b58b544f;
+}
+
+body:has(.site-header[data-christmas-preview]) #main-content :is(.page-opening, .legal-page__opening, .home-services-summary)::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset-block: 0;
+  inset-inline-start: 34%;
+  width: 26%;
+  background: url('/images/raia-feste.svg') center top / contain no-repeat;
+}
+
+body:has(.site-header[data-christmas-preview]) #main-content :is(.legal-page__opening, .service-detail-opening)::after {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+  width: 16%;
+  opacity: .46;
+}
+
+body:has(.site-header[data-christmas-preview]) #main-content .home-services-summary::after {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+  width: 23%;
+  opacity: .63;
+}
+
+body:has(.site-header[data-christmas-preview]) .footer__top {
+  min-height: 100px;
+  background: url('/images/raia-feste.svg') right center / auto 100% no-repeat;
+}
+
+body:has(.site-header[data-christmas-preview]) .footer .footer__label {
+  color: #ecd2a2;
+}
+
+@media (max-width: 760px) {
+  body:has(.site-header[data-christmas-preview]) #main-content :is(.page-opening, .legal-page__opening, .home-services-summary)::after {
+    inset-inline-start: auto;
+    inset-inline-end: -7px;
+    width: clamp(95px, 32vw, 160px);
+    height: 75px;
+  }
+
+  body:has(.site-header[data-christmas-preview]) #main-content :is(.legal-page__opening, .service-detail-opening, .home-services-summary)::after {
+    width: clamp(80px, 23vw, 124px);
+    height: 53px;
+    opacity: .4;
+  }
+
+  body:has(.site-header[data-christmas-preview]) .footer__top {
+    background-size: min(36vw, 140px) auto;
+  }
+}
