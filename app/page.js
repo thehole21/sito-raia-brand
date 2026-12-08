@@ -1,7 +1,7 @@
 import { pageMetadata } from '@/lib/seo';
 export const metadata = pageMetadata('/');
 import Link from 'next/link';
-import { ArrowUpRight, Snowflake } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import HomeVideo from '@/components/home-video';
 import ClientsMarquee from '@/components/clients-marquee';
 import ValuesStrip from '@/components/values-strip';
@@ -22,13 +22,7 @@ export default function HomePage() {
         <HomeVideo />
         <div className="film-hero__shade" aria-hidden="true" />
         {christmasPreview && <>
-          <div className="christmas-greeting">
-            <span><Snowflake size={17} strokeWidth={1.5} aria-hidden="true" /> Buone feste da RAIA</span>
-            <label className="christmas-snow-control">
-              <input type="checkbox" defaultChecked aria-controls="christmas-snow" /> Neve
-            </label>
-          </div>
-          <div className="christmas-snow" id="christmas-snow" aria-hidden="true">
+<div className="christmas-snow" id="christmas-snow" aria-hidden="true">
             {snowflakes.map(([position, size, duration, offset]) => (
               <i key={position} style={{
                 '--flake-position': `${position}%`,
@@ -61,3 +55,4 @@ export default function HomePage() {
     </>
   );
 }
+

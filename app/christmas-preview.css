@@ -19,65 +19,9 @@ body:has(.site-header[data-christmas-preview]) #main-content .page-opening .litt
   border-color: #a17b43;
 }
 
-body:has(.site-header[data-christmas-preview]) .christmas-greeting {
-  position: absolute;
-  z-index: 2;
-  inset-block-start: clamp(14px, 3.5vh, 32px);
-  inset-inline-end: max(4vw, calc((100% - 1320px) / 2));
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  margin: 0;
-  padding: 7px 12px;
-  border: 1px solid #e8cb9870;
-  color: #ffe6bf;
-  background: #2e2222ed;
-  font-size: .78rem;
-  font-weight: 600;
-  letter-spacing: .025em;
-}
-
-.christmas-greeting svg { flex: 0 0 auto; }
-
-@media (prefers-reduced-motion: no-preference) {
-  .christmas-greeting { animation: christmas-appear 420ms ease-out both; }
-  @keyframes christmas-appear {
-    from { opacity: 0; transform: translateY(-4px); }
-  }
-}
-
-.christmas-greeting > span,
-.christmas-snow-control {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.christmas-snow-control,
-.christmas-snow { display: none; }
-
-@media (prefers-reduced-motion: no-preference) {
-  .christmas-snow-control {
-    display: inline-flex;
-    min-height: 28px;
-    padding-inline-start: 9px;
-    border-inline-start: 1px solid #e8cb9870;
-    cursor: pointer;
-  }
-
-  .christmas-snow-control input {
-    width: 14px;
-    height: 14px;
-    margin: 0;
-    accent-color: #e8cb98;
-  }
-
-  .christmas-snow-control:focus-within {
-    outline: 1px solid currentColor;
-    outline-offset: 3px;
-  }
-
-  .film-hero:has(.christmas-snow-control input:checked) .christmas-snow {
+.christmas-snow { display:none }
+@media (prefers-reduced-motion:no-preference) {
+  .film-hero .christmas-snow {
     position: absolute;
     inset: 0;
     z-index: 1;
@@ -105,66 +49,13 @@ body:has(.site-header[data-christmas-preview]) .christmas-greeting {
 }
 
 @media (max-width: 560px) {
-  .christmas-greeting { padding-block: 4px; }
   .christmas-snow i:nth-child(even) { display: none; }
 }
 
-/* The seasonal print sits in the free space between the title and its copy. */
-body:has(.site-header[data-christmas-preview]) #main-content :is(.page-opening, .legal-page__opening, .home-services-summary) {
-  position: relative;
-  isolation: isolate;
-  box-shadow: inset 0 -1px #b58b544f;
-}
 
-body:has(.site-header[data-christmas-preview]) #main-content :is(.page-opening, .legal-page__opening, .home-services-summary)::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  pointer-events: none;
-  inset-block: 0;
-  inset-inline-start: 34%;
-  width: 26%;
-  background: url('/images/raia-feste.svg') center top / contain no-repeat;
-}
-
-body:has(.site-header[data-christmas-preview]) #main-content :is(.legal-page__opening, .service-detail-opening)::after {
-  inset-inline-start: auto;
-  inset-inline-end: 0;
-  width: 16%;
-  opacity: .46;
-}
-
-body:has(.site-header[data-christmas-preview]) #main-content .home-services-summary::after {
-  inset-inline-start: auto;
-  inset-inline-end: 0;
-  width: 23%;
-  opacity: .63;
-}
-
-body:has(.site-header[data-christmas-preview]) .footer__top {
-  min-height: 100px;
-  background: url('/images/raia-feste.svg') right center / auto 100% no-repeat;
-}
-
-body:has(.site-header[data-christmas-preview]) .footer .footer__label {
-  color: #ecd2a2;
-}
-
-@media (max-width: 760px) {
-  body:has(.site-header[data-christmas-preview]) #main-content :is(.page-opening, .legal-page__opening, .home-services-summary)::after {
-    inset-inline-start: auto;
-    inset-inline-end: -7px;
-    width: clamp(95px, 32vw, 160px);
-    height: 75px;
-  }
-
-  body:has(.site-header[data-christmas-preview]) #main-content :is(.legal-page__opening, .service-detail-opening, .home-services-summary)::after {
-    width: clamp(80px, 23vw, 124px);
-    height: 53px;
-    opacity: .4;
-  }
-
-  body:has(.site-header[data-christmas-preview]) .footer__top {
-    background-size: min(36vw, 140px) auto;
-  }
-}
+.site-header[data-christmas-preview]::after{background-image:linear-gradient(100deg,#793549 30%,#e0c49a 48%,#793549 66%);background-size:230% 100%}
+@media(prefers-reduced-motion:no-preference){.site-header[data-christmas-preview]:hover::after{animation:foil-slide 1.4s ease both}@keyframes foil-slide{to{background-position:100% 0}}}
+.winter-visitor{position:absolute;right:max(4%,calc((100vw - 1300px)/2));top:100%;width:48px;height:53px;padding:0;border:0;background:transparent;color:#793549;cursor:pointer;transform-origin:50% 0;filter:drop-shadow(0 2px 2px #33252b24)}
+.winter-visitor svg{display:block;width:100%;height:100%;overflow:visible}.winter-visitor .arm{transform-origin:35px 36px}
+@media(prefers-reduced-motion:no-preference){.winter-visitor{animation:visitor-arrive .8s ease-out both}.winter-visitor:is(:hover,:focus-visible) .arm,.winter-visitor .wave{animation:visitor-wave .75s ease-in-out 2}@keyframes visitor-arrive{0%{opacity:0;transform:translateY(-8px) rotate(-12deg)}65%{transform:rotate(5deg)}100%{opacity:1;transform:rotate(0)}}@keyframes visitor-wave{25%,75%{transform:rotate(-25deg)}50%{transform:rotate(8deg)}}}
+@media(max-width:600px){.winter-visitor{width:37px;height:42px;right:12px}}
